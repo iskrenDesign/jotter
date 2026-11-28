@@ -1688,7 +1688,7 @@ body.is-dragging-group * {
 
 /* Empty page: a grey hint in heading size, like Notion. It disappears when you start typing. */
 .tiptap[contenteditable="true"]:not(:focus) > p:only-child:has(> br.ProseMirror-trailingBreak:only-child)::before {
-    content: "What is on your mind today?";
+    content: "What's on your mind today?";
     float: left;
     height: 0;
     font-size: 2rem;
