@@ -375,6 +375,53 @@ deletePageButton.addEventListener("click", async () => {
     renderPinned();
 });
  
+// Duplicate: the copy gets " (Copy)" after its name and today's date
+async function copyPage(page, pageList) {
+    const id = crypto.randomUUID();
+    const title = `${page.querySelector(".page-item-title").textContent} (Copy)`;
+    try {
+        await savePage(id, await loadPage(page.dataset.id));
+    } catch {
+        // Retried in the background; the copy is still added to the sidebar
+    }
+    return createPage(pageList, title, undefined, id);
+}
+
+async function duplicatePage(page) {
+    if (!page) return;
+    flushTypingSaves(); // copy what was just typed too
+    const copy = await copyPage(page, page.closest(".page-list"));
+    page.after(copy);
+    selectPage(copy);
+    copy.scrollIntoView({ block: "nearest" });
+}
+
+async function duplicateGroup(group) {
+    if (!group) return;
+    flushTypingSaves();
+    const copy = createGroup(`${group.querySelector(".page-group-title").textContent} (Copy)`);
+    group.after(copy);
+    const pageList = copy.querySelector(".page-list");
+    for (const page of group.querySelectorAll(".page-item")) {
+        await copyPage(page, pageList);
+    }
+    copy.scrollIntoView({ block: "nearest" });
+}
+
+const duplicatePageButton = pageMenu.querySelector('[data-action="duplicate-page"]');
+
+duplicatePageButton.addEventListener("click", () => {
+    pageMenu.hidePopover();
+    duplicatePage(activePage);
+});
+
+const duplicateGroupButton = groupMenu.querySelector('[data-action="duplicate-group"]');
+
+duplicateGroupButton.addEventListener("click", () => {
+    groupMenu.hidePopover();
+    duplicateGroup(activeGroup);
+});
+
 // Move page to group
 const movePageButton = pageMenu.querySelector('[data-action="move-page"]');
  
@@ -673,6 +720,18 @@ document.addEventListener("keydown", (event) => {
         return;
     }
  
+    // Ctrl+Shift+D: duplicate the page or folder under the mouse, or the open page.
+    // While typing it always duplicates the open page.
+    if (key === "d" && event.shiftKey) {
+        event.preventDefault();
+        const typing = event.target.isContentEditable || event.target.matches("input");
+        const target = typing ? selectedPage : hoveredItem || selectedPage;
+        if (!target) return;
+        if (target.matches(".page-group-header")) duplicateGroup(target.closest(".page-group"));
+        else duplicatePage(target.matches(".page-title") ? selectedPage : originalOf(target));
+        return;
+    }
+
     // Ctrl+R while typing in the page: rename the page in the header
     if (key === "r" && !event.shiftKey && selectedPage && event.target.closest(".tiptap")) {
         event.preventDefault();
