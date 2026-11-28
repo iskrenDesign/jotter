@@ -1,5 +1,6 @@
 import { editor } from "./editor.js";
 import { placeMenu } from "./menus.js";
+import "./tooltip.js";
 import { confirmDialog } from "./dialog.js";
 import { loadIndex, saveIndex, loadPage, savePage, deletePage, ConflictError, onSaveStatus, retryFailedSaves, flushSaves } from "./storage.js";
 import { saveJotFile, openJotFile, parseJotFile } from "./jot.js";
@@ -182,7 +183,7 @@ function preparePageMenu(page, fromHeader = false) {
  
 headerPageMenu.addEventListener("click", () => {
     const rect = headerPageMenu.getBoundingClientRect();
-    placeMenu(pageMenu, rect.bottom + 4, rect.right, "end");
+    placeMenu(pageMenu, rect.bottom + 4, rect.right, "end", rect.top - 4);
     preparePageMenu(selectedPage, true);
 });
  
@@ -222,7 +223,7 @@ document.addEventListener("click", (event) => {
     const groupMenuButton = event.target.closest(".group-menu-button");
     if (groupMenuButton) {
         const rect = groupMenuButton.getBoundingClientRect();
-        placeMenu(groupMenu, rect.bottom + 4, rect.left);
+        placeMenu(groupMenu, rect.bottom + 4, rect.left, "start", rect.top - 4);
         activeGroup = groupMenuButton.closest(".page-group");
         return;
     }
@@ -230,7 +231,7 @@ document.addEventListener("click", (event) => {
     const pageMenuButton = event.target.closest(".page-item-menu");
     if (pageMenuButton) {
         const rect = pageMenuButton.getBoundingClientRect();
-        placeMenu(pageMenu, rect.bottom + 4, rect.left);
+        placeMenu(pageMenu, rect.bottom + 4, rect.left, "start", rect.top - 4);
         preparePageMenu(originalOf(pageMenuButton.closest(".page-item")));
         return;
     }
@@ -429,9 +430,9 @@ movePageButton.addEventListener("click", () => {
     const itemRect = movePageButton.getBoundingClientRect();
     const menuRect = pageMenu.getBoundingClientRect();
     if (menuRect.right + 4 + menuRect.width <= window.innerWidth) {
-        placeMenu(moveMenu, itemRect.top, menuRect.right + 4);
+        placeMenu(moveMenu, itemRect.top, menuRect.right + 4, "start", itemRect.bottom);
     } else {
-        placeMenu(moveMenu, itemRect.top, menuRect.left - 4, "end");
+        placeMenu(moveMenu, itemRect.top, menuRect.left - 4, "end", itemRect.bottom);
     }
  
     moveMenu.replaceChildren();
@@ -599,9 +600,9 @@ exportPageButton.addEventListener("click", () => {
     const itemRect = exportPageButton.getBoundingClientRect();
     const menuRect = pageMenu.getBoundingClientRect();
     if (menuRect.right + 4 + menuRect.width <= window.innerWidth) {
-        placeMenu(exportMenu, itemRect.top, menuRect.right + 4);
+        placeMenu(exportMenu, itemRect.top, menuRect.right + 4, "start", itemRect.bottom);
     } else {
-        placeMenu(exportMenu, itemRect.top, menuRect.left - 4, "end");
+        placeMenu(exportMenu, itemRect.top, menuRect.left - 4, "end", itemRect.bottom);
     }
 });
  
@@ -1099,4 +1100,4 @@ document.addEventListener("contextmenu", (event) => {
 });
  
 // Look for a new version a few seconds after the app starts
-setTimeout(() => checkForUpdates(), 3000);
+setTimeout(() => checkForUpdates(), 3000);

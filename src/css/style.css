@@ -587,6 +587,9 @@ hr {
     border: 1px solid var(--color-border-default);
     border-radius: var(--radius-16);
     box-shadow: 0 18px 88px -4px #13192724, 0 8px 28px -6px #1319271F;
+    /* A menu never grows past the window: in a very short window it scrolls */
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
     &:popover-open {
         display: flex;
         flex-direction: column;
@@ -1749,5 +1752,55 @@ body.is-dragging-group * {
 @media print {
     .tiptap > p::before {
         display: none;
+    }
+}
+/* Tooltips for icon-only buttons (see js/tooltip.js). Design: Figma "Tooltip" (304:5725),
+   with its Light and Dark mode colors. */
+:root {
+    --tooltip-background: #fafafa;
+    --tooltip-text: #1f1f1f;
+    --tooltip-shortcut: #7a7a7a;
+}
+:root[data-theme="dark"] {
+    --tooltip-background: #1f1f1f;
+    --tooltip-text: #fafafa;
+}
+.tooltip {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: var(--space-8) var(--space-16);
+    border: none;
+    border-radius: var(--radius-16);
+    background-color: var(--tooltip-background);
+    color: var(--tooltip-text);
+    font-family: var(--font-body);
+    font-size: var(--font-size-lg);
+    line-height: 1rem;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 8px 28px -6px #1319271F;
+    &:popover-open {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--space-12);
+    }
+}
+.tooltip-shortcut {
+    font: inherit;
+    color: var(--tooltip-shortcut);
+    &[hidden] {
+        display: none;
+    }
+}
+@media (forced-colors: active) {
+    .tooltip {
+        border: 1px solid CanvasText;
+    }
+}
+@media print {
+    .tooltip {
+        display: none !important;
     }
 }
