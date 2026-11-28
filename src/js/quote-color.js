@@ -82,7 +82,7 @@ export function setupQuoteColor(editor, placeMenu) {
 
     handle.addEventListener("click", () => {
         const box = handle.getBoundingClientRect();
-        placeMenu(menu, box.bottom + 4, box.left);
+        placeMenu(menu, box.bottom + 4, box.left, "start", box.top - 4);
         const pos = editor.view.posAtDOM(handle.quote, 0) - 1;
         const current = editor.state.doc.nodeAt(pos)?.attrs.color || "default";
         menu.querySelectorAll("[data-color]").forEach((item) => {

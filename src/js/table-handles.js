@@ -374,7 +374,7 @@ export function setupTableHandles(editor, placeMenu, actions = createTableAction
         );
 
         const box = handles[kind].getBoundingClientRect();
-        placeMenu(menu, box.bottom + 4, box.left);
+        placeMenu(menu, box.bottom + 4, box.left, "start", box.top - 4);
         if (!menu.matches(":popover-open")) menu.showPopover();
     }
 
@@ -428,4 +428,4 @@ function setupPrintFit(root) {
         });
         saved = [];
     });
-}
+}
