@@ -144,7 +144,7 @@
 
                 <div class="toolbar" role="toolbar" aria-label="Formatting">
                     <button class="toolbar-button toolbar-select" data-command="text-style" popovertarget="text-style-menu">
-                        <span>Normal text</span>
+                        <span>Paragraph</span>
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
                     </button>
                     <div class="toolbar-divider"></div>
@@ -331,7 +331,70 @@
         <button class="menu-item" role="menuitemradio" data-style="h1">Header</button>
         <button class="menu-item" role="menuitemradio" data-style="h2">Title</button>
         <button class="menu-item" role="menuitemradio" data-style="h3">Subtitle</button>
-        <button class="menu-item" role="menuitemradio" data-style="normal">Normal text</button>
+        <button class="menu-item" role="menuitemradio" data-style="normal">Paragraph</button>
+    </div>
+
+    <!-- Slash menu: type "/" in the page to add a block (filled in and opened by js/slash-menu.js) -->
+    <div class="dropdown-menu slash-menu" id="slash-menu" popover="manual">
+        <div class="slash-menu-list" role="listbox" aria-label="Add a block">
+            <div class="slash-menu-group" role="group">
+                <div class="menu-item" role="option" id="slash-h1" data-slash="h1" data-keywords="heading header h1 large">
+                    <span class="menu-item-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h8"/><path d="M4 18V6"/><path d="M12 18V6"/><path d="m17 12 3-2v8"/></svg></span>
+                    <span class="menu-item-label">Heading</span>
+                </div>
+                <div class="menu-item" role="option" id="slash-h2" data-slash="h2" data-keywords="title h2 medium">
+                    <span class="menu-item-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h8"/><path d="M4 18V6"/><path d="M12 18V6"/><path d="M21 18h-4c0-4 4-3 4-6 0-1.5-2-2.5-4-1"/></svg></span>
+                    <span class="menu-item-label">Title</span>
+                </div>
+                <div class="menu-item" role="option" id="slash-h3" data-slash="h3" data-keywords="subtitle subheading h3 small">
+                    <span class="menu-item-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h8"/><path d="M4 18V6"/><path d="M12 18V6"/><path d="M17.5 10.5c1.7-1 3.5 0 3.5 1.5a2 2 0 0 1-2 2"/><path d="M17 17.5c2 1.5 4 .3 4-1.5a2 2 0 0 0-2-2"/></svg></span>
+                    <span class="menu-item-label">Subtitle</span>
+                </div>
+                <div class="menu-item" role="option" id="slash-paragraph" data-slash="paragraph" data-keywords="paragraph text normal plain body">
+                    <span class="menu-item-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/></svg></span>
+                    <span class="menu-item-label">Paragraph</span>
+                </div>
+            </div>
+            <div class="slash-menu-group" role="group">
+                <div class="menu-item" role="option" id="slash-ordered" data-slash="ordered" data-keywords="numbered list ordered 1.">
+                    <span class="menu-item-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5h10"/><path d="M11 12h10"/><path d="M11 19h10"/><path d="M4 4h1v5"/><path d="M4 9h2"/><path d="M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02"/></svg></span>
+                    <span class="menu-item-label">Numbered List</span>
+                </div>
+                <div class="menu-item" role="option" id="slash-bullet" data-slash="bullet" data-keywords="bullet list unordered dots">
+                    <span class="menu-item-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></svg></span>
+                    <span class="menu-item-label">Bullet List</span>
+                </div>
+            </div>
+            <div class="slash-menu-group" role="group">
+                <div class="menu-item" role="option" id="slash-task-list" data-slash="task-list" data-keywords="checklist checkbox todo to-do task">
+                    <span class="menu-item-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/></svg></span>
+                    <span class="menu-item-label">Checklist</span>
+                </div>
+                <div class="menu-item" role="option" id="slash-quote" data-slash="quote" data-keywords="quote blockquote citation">
+                    <span class="menu-item-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/><path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/></svg></span>
+                    <span class="menu-item-label">Quote</span>
+                </div>
+                <div class="menu-item" role="option" id="slash-table" data-slash="table" data-keywords="table grid rows columns">
+                    <span class="menu-item-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/></svg></span>
+                    <span class="menu-item-label">Table</span>
+                </div>
+            </div>
+            <div class="slash-menu-group" role="group">
+                <div class="menu-item" role="option" id="slash-link" data-slash="link" data-keywords="add link url web">
+                    <span class="menu-item-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
+                    <span class="menu-item-label">Add Link</span>
+                </div>
+                <div class="menu-item" role="option" id="slash-image" data-slash="image" data-keywords="add image picture photo">
+                    <span class="menu-item-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></svg></span>
+                    <span class="menu-item-label">Add Image</span>
+                </div>
+            </div>
+            <p class="slash-menu-empty" hidden>No results</p>
+        </div>
+        <div class="menu-item slash-menu-cancel" data-slash="cancel">
+            <span class="menu-item-label">Cancel</span>
+            <span class="menu-item-shortcut">Esc</span>
+        </div>
     </div>
 
     <!-- Font size menu (filled by JavaScript) -->

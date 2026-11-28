@@ -3,6 +3,7 @@ import { placeMenu } from "./menus.js";
 import { VideoCard, videoProvider, getVideoInfo, blockAlign } from "./video-card.js";
 import { createTableActions, setupTableHandles } from "./table-handles.js";
 import { QuoteColor, setupQuoteColor } from "./quote-color.js";
+import { setupSlashMenu } from "./slash-menu.js";
 
 // In the app, open links in the user's browser; in the browser, a new tab
 const openLink = window.__TAURI__?.opener?.openUrl ?? ((url) => window.open(url, "_blank"));
@@ -261,7 +262,7 @@ const textStyles = {
     h1:     { label: "Header",      run: () => editor.chain().focus().setHeading({ level: 1 }).run(), active: () => editor.isActive("heading", { level: 1 }) },
     h2:     { label: "Title",       run: () => editor.chain().focus().setHeading({ level: 2 }).run(), active: () => editor.isActive("heading", { level: 2 }) },
     h3:     { label: "Subtitle",    run: () => editor.chain().focus().setHeading({ level: 3 }).run(), active: () => editor.isActive("heading", { level: 3 }) },
-    normal: { label: "Normal text", run: () => editor.chain().focus().setParagraph().run(),           active: () => editor.isActive("paragraph") },
+    normal: { label: "Paragraph", run: () => editor.chain().focus().setParagraph().run(),           active: () => editor.isActive("paragraph") },
 };
 
 textStyleButton.addEventListener("click", () => {
@@ -397,6 +398,21 @@ async function resizeImage(file, maxWidth) {
     return canvas.toDataURL("image/webp", 0.8);
 }
 
+// Slash menu: type "/" to add a block. Each item reuses its toolbar action.
+setupSlashMenu(editor, placeMenu, {
+    "h1":        textStyles.h1.run,
+    "h2":        textStyles.h2.run,
+    "h3":        textStyles.h3.run,
+    "paragraph": textStyles.normal.run,
+    "ordered":   lists.ordered.run,
+    "bullet":    lists.bullet.run,
+    "task-list": formats["task-list"].run,
+    "quote":     formats.quote.run,
+    "table":     () => tableButton.click(),
+    "link":      () => linkButton.click(),
+    "image":     () => imageButton.click(),
+});
+
 // Print
 document.querySelector(".toolbar-print").addEventListener("click", () => {
     if (editor.isEditable) window.print();
@@ -415,7 +431,7 @@ function updateToolbar() {
     tableButton.setAttribute("aria-pressed", editor.isActive("table"));
 
     const current = Object.keys(textStyles).find((key) => textStyles[key].active());
-    textStyleButton.querySelector("span").textContent = current ? textStyles[current].label : "Normal text";
+    textStyleButton.querySelector("span").textContent = current ? textStyles[current].label : "Paragraph";
     textStyleMenu.querySelectorAll("[data-style]").forEach((item) => {
         item.setAttribute("aria-checked", item.dataset.style === current);
     });

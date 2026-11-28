@@ -654,6 +654,55 @@ hr {
     width: 16.25rem;
 }
 
+/* Slash menu: type "/" in the page. Shows 5 items at a time and scrolls; Cancel stays at the bottom. */
+.slash-menu {
+    width: 19.3125rem;
+    padding: 0;
+    overflow: hidden;
+    /* Filtered-out items and groups (their display: flex would otherwise keep them visible) */
+    [hidden] {
+        display: none !important;
+    }
+    .menu-item {
+        flex-shrink: 0;
+        cursor: pointer;
+        &:hover {
+            background: none;
+        }
+        &[aria-selected="true"] {
+            background-color: var(--color-surface-hover);
+        }
+    }
+}
+.slash-menu-list {
+    max-height: 15rem; /* 5 items of 3rem */
+    padding: var(--space-8);
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+.slash-menu-group {
+    display: flex;
+    flex-direction: column;
+}
+/* A line between groups (only between the ones still shown while filtering) */
+.slash-menu-group:not([hidden]) ~ .slash-menu-group:not([hidden]) {
+    border-top: 1px solid var(--color-border-default);
+}
+.slash-menu-empty {
+    margin: 0;
+    padding: var(--space-12) var(--space-8);
+    color: var(--color-text-disabled);
+}
+.slash-menu .slash-menu-cancel {
+    margin: 0 var(--space-8) var(--space-8);
+    padding: var(--space-12) var(--space-12) var(--space-12) var(--space-8);
+    border-top: 1px solid var(--color-border-default);
+    border-radius: 0 0 var(--radius-8) var(--radius-8);
+    &:hover {
+        background-color: var(--color-surface-hover);
+    }
+}
+
 /* Link menu */
 .link-form {
     display: flex;
@@ -1576,6 +1625,7 @@ body.is-dragging-group * {
     .app .footer-menu-button:hover,
     .app .page-item:hover,
     .menu-item:hover,
+    .slash-menu .menu-item[aria-selected="true"],
     .table-handle:hover {
         outline: 1px solid Highlight;
         outline-offset: -1px;
