@@ -605,7 +605,10 @@ hr {
     }
 }
 
-/* Dropdown menus (outside .app, because popovers sit at the end of <body>) */
+/* Dropdown menus (outside .app, because popovers sit at the end of <body>).
+   One container for every menu, as in Figma ("Quick Actions List", 302:1739):
+   8px padding on all sides, and the items inside fill the full width.
+   Menus only change their width; they never change this padding. */
 .dropdown-menu {
     width: 20.4375rem;
     margin: 0;
@@ -621,12 +624,18 @@ hr {
     &:popover-open {
         display: flex;
         flex-direction: column;
+        align-items: stretch; /* items fill the width */
     }
 }
+/* Menu item, as in Figma ("Menu Item"): 48px tall, 8px around the content (12px on the right),
+   with or without an icon */
 .menu-item {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     gap: var(--space-4);
+    box-sizing: border-box;
+    min-height: 3rem;
     padding: var(--space-8) var(--space-12) var(--space-8) var(--space-8);
     border: none;
     border-radius: var(--radius-8);
@@ -798,7 +807,6 @@ hr {
 .toolbar-menu {
     width: 16.25rem;
     .menu-item {
-        padding: var(--space-12);
         &[aria-checked="true"] {
             background-color: var(--color-surface-hover);
         }
@@ -806,10 +814,9 @@ hr {
 }
 .font-size-menu {
     width: 4.125rem;
-    max-height: 22.125rem;
+    max-height: 22.125rem; /* 7 items of 3rem, plus the padding and border */
     overflow-y: auto;
     .menu-item {
-        flex-shrink: 0;
         justify-content: center;
     }
 }
@@ -820,14 +827,12 @@ hr {
 /* Slash menu: type "/" in the page. Shows 5 items at a time and scrolls; Cancel stays at the bottom. */
 .slash-menu {
     width: 19.3125rem;
-    padding: 0;
     overflow: hidden;
     /* Filtered-out items and groups (their display: flex would otherwise keep them visible) */
     [hidden] {
         display: none !important;
     }
     .menu-item {
-        flex-shrink: 0;
         cursor: pointer;
         &:hover {
             background: none;
@@ -839,7 +844,6 @@ hr {
 }
 .slash-menu-list {
     max-height: 15rem; /* 5 items of 3rem */
-    padding: var(--space-8);
     overflow-y: auto;
     scrollbar-width: thin;
 }
@@ -857,12 +861,92 @@ hr {
     color: var(--color-text-disabled);
 }
 .slash-menu .slash-menu-cancel {
-    margin: 0 var(--space-8) var(--space-8);
-    padding: var(--space-12) var(--space-12) var(--space-12) var(--space-8);
     border-top: 1px solid var(--color-border-default);
-    border-radius: 0 0 var(--radius-8) var(--radius-8);
     &:hover {
         background-color: var(--color-surface-hover);
+    }
+}
+
+/* Page picker: type "@" or "[[" in the page. Uses the slash menu's look; the folder name sits on the right. */
+.page-picker {
+    .menu-item-label {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+.page-picker-folder {
+    flex-shrink: 0;
+    max-width: 40%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--font-size-md);
+    color: var(--color-text-secondary);
+}
+
+/* Link to another page: just the page name, in link colour (js/page-link.js) */
+.tiptap .page-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
+    max-width: 100%;
+    border-radius: var(--radius-4);
+    color: var(--color-text-link);
+    vertical-align: bottom;
+    cursor: pointer;
+    .page-link-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+    &:hover {
+        background-color: var(--color-surface-hover);
+    }
+    &.ProseMirror-selectednode {
+        outline: 2px solid var(--color-border-brand);
+    }
+}
+.tiptap .page-link-deleted {
+    color: var(--color-text-disabled);
+    cursor: default;
+    .page-link-label {
+        text-decoration: none;
+        font-style: italic;
+    }
+    &:hover {
+        background: none;
+    }
+}
+/* Printed / PDF: just the page name, as plain text */
+@media print {
+    .tiptap .page-link,
+    .tiptap .page-link-deleted {
+        display: inline;
+        padding: 0;
+        color: inherit;
+        .page-link-label {
+            text-decoration: none;
+        }
+    }
+}
+/* Windows high contrast: Windows link colours, and an outline on hover */
+@media (forced-colors: active) {
+    .tiptap .page-link {
+        color: LinkText;
+        &:hover {
+            outline: 1px solid Highlight;
+            outline-offset: -1px;
+        }
+    }
+    .tiptap .page-link-deleted {
+        color: GrayText;
+    }
+    .page-picker-folder {
+        color: GrayText;
     }
 }
 

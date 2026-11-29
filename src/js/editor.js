@@ -4,6 +4,7 @@ import { VideoCard, videoProvider, getVideoInfo, blockAlign } from "./video-card
 import { createTableActions, setupTableHandles } from "./table-handles.js";
 import { QuoteColor, setupQuoteColor } from "./quote-color.js";
 import { setupSlashMenu } from "./slash-menu.js";
+import { PageLink, setupPagePicker } from "./page-link.js";
 
 // In the app, open links in the user's browser; in the browser, a new tab
 const openLink = window.__TAURI__?.opener?.openUrl ?? ((url) => window.open(url, "_blank"));
@@ -92,6 +93,7 @@ export const editor = new Editor({
         }),
         TableKit.configure({ table: { resizable: true, handleWidth: 6, cellMinWidth: 60 } }),
         VideoCard,
+        PageLink,
     ],
     // Created editable on purpose: TipTap only adds table column resizing to an editor that starts
     // editable. It is switched to read-only again right after it is created (see below).
@@ -398,6 +400,9 @@ async function resizeImage(file, maxWidth) {
     return canvas.toDataURL("image/webp", 0.8);
 }
 
+// Links to other pages: type "@" or "[[", or pick "Link to page" in the slash menu
+const pagePicker = setupPagePicker(editor, placeMenu);
+
 // Slash menu: type "/" to add a block. Each item reuses its toolbar action.
 setupSlashMenu(editor, placeMenu, {
     "h1":        textStyles.h1.run,
@@ -411,6 +416,7 @@ setupSlashMenu(editor, placeMenu, {
     "table":     () => tableButton.click(),
     "link":      () => linkButton.click(),
     "image":     () => imageButton.click(),
+    "page-link": () => pagePicker.openAtCursor(),
 });
 
 // Print
@@ -502,4 +508,4 @@ document.addEventListener("wheel", (event) => {
     if (!event.ctrlKey) return;
     event.preventDefault();
     zoomBy(event.deltaY < 0 ? 1 : -1);
-}, { passive: false });
+}, { passive: false });
