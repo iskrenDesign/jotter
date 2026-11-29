@@ -7,6 +7,7 @@ import { loadIndex, saveIndex, loadPage, savePage, deletePage, ConflictError, on
 import { saveJotFile, openJotFile, parseJotFile } from "./jot.js";
 import { buildDocx, saveDocxFile } from "./docx.js";
 import { checkForUpdates } from "./updater.js";
+import { pageDirectory, refreshPageLinks, plainPageLinks, remapPageLinks } from "./page-link.js";
  
 // Elements
 const app = document.querySelector(".app");
@@ -154,6 +155,39 @@ function showFolderName() {
     const group = selectedPage?.closest(".page-group");
     pageFolder.textContent = group ? group.querySelector(".page-group-title").textContent : "";
 }
+
+// Links to other pages (js/page-link.js) find pages by id here, and open them
+function pageById(id) {
+    if (!id) return null;
+    return document.querySelector(`.page-group .page-item[data-id="${CSS.escape(id)}"]`);
+}
+
+function pageInfo(page) {
+    return {
+        id: page.dataset.id,
+        title: page.querySelector(".page-item-title").textContent.trim() || "Untitled",
+        folder: page.closest(".page-group").querySelector(".page-group-title").textContent,
+    };
+}
+
+pageDirectory.find = (id) => {
+    const page = pageById(id);
+    return page ? pageInfo(page) : null;
+};
+pageDirectory.all = () => [...document.querySelectorAll(".page-group .page-item")].map(pageInfo);
+pageDirectory.currentId = () => selectedPage?.dataset.id ?? null;
+pageDirectory.open = (id) => {
+    const page = pageById(id);
+    if (!page) return;
+    const group = page.closest(".page-group");
+    if (group.classList.contains("page-group-collapsed")) group.querySelector(".page-group-toggle").click();
+    if (searchInput.value) {
+        searchInput.value = "";
+        searchInput.dispatchEvent(new Event("input"));
+    }
+    selectPage(page);
+    page.scrollIntoView({ block: "nearest" });
+};
 
 function clearSelection() {
     selectedPage = null;
@@ -566,6 +600,7 @@ async function exportSelection() {
         for (const page of group.querySelectorAll(".page-item")) {
             if (!page.querySelector(".select-box").checked) continue;
             pages.push({
+                id: page.dataset.id, // lets links between the exported pages keep working after import
                 title: page.querySelector(".page-item-title").textContent,
                 date: page.querySelector(".page-item-date").textContent,
                 pinned: Boolean(page.dataset.pinnedAt),
@@ -617,7 +652,8 @@ async function exportWord(page) {
     try {
         // The open page may have changes that are not saved yet
         const html = page === selectedPage ? editor.getHTML() : await loadPage(page.dataset.id);
-        await saveDocxFile(await buildDocx(html), title);
+        // Links to other pages become the plain page name
+        await saveDocxFile(await buildDocx(plainPageLinks(html)), title);
     } catch (error) {
         console.error(error);
         alert(`The Word file could not be created.\n\n${error}`);
@@ -689,7 +725,13 @@ async function importJot() {
         return;
     }
  
-    // Every folder and page gets a new id, so nothing can clash with what you already have
+    // Every folder and page gets a new id, so nothing can clash with what you already have.
+    // Links between the imported pages are pointed at the new ids.
+    const newIds = new Map();
+    groups.forEach((groupData) => groupData.pages.forEach((pageData) => {
+        pageData.newId = crypto.randomUUID();
+        if (pageData.id) newIds.set(pageData.id, pageData.newId);
+    }));
     let anchor = document.querySelector(".pinned-section");
     let firstPage = null;
     let pinOrder = 0;
@@ -698,9 +740,9 @@ async function importJot() {
         anchor.after(group);
         anchor = group;
         for (const pageData of groupData.pages) {
-            const id = crypto.randomUUID();
+            const id = pageData.newId;
             const page = createPage(group.querySelector(".page-list"), pageData.title, pageData.date || undefined, id);
-            await savePage(id, pageData.content);
+            await savePage(id, remapPageLinks(pageData.content, newIds));
             if (pageData.pinned) page.dataset.pinnedAt = Date.now() + pinOrder++;
             firstPage ??= page;
         }
@@ -852,6 +894,7 @@ if (startPage) selectPage(startPage);
 new MutationObserver(() => {
     saveData();
     showFolderName();
+    refreshPageLinks(); // links to other pages show the new name, or "Page deleted"
 }).observe(sidebarPages, { childList: true, subtree: true, characterData: true, attributes: true });
  
 // Save page content, half a second after typing stops
@@ -1131,4 +1174,4 @@ document.addEventListener("contextmenu", (event) => {
 });
  
 // Look for a new version a few seconds after the app starts
-setTimeout(() => checkForUpdates(), 3000);
+setTimeout(() => checkForUpdates(), 3000);

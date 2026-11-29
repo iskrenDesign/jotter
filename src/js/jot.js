@@ -9,7 +9,7 @@ export function cleanFileName(name) {
     return cleaned || "Jotter export";
 }
 
-// folders: [{ name, icon, collapsed, pages: [{ title, date, pinned, content }] }]
+// folders: [{ name, icon, collapsed, pages: [{ id, title, date, pinned, content }] }]
 // Returns true when the file was saved, false when the person cancelled
 export async function saveJotFile(groups, fileName) {
     const text = JSON.stringify({
@@ -88,6 +88,8 @@ export function parseJotFile(raw) {
             // Only an emoji is kept as a folder icon; anything else falls back to the default icon
             icon: typeof group?.icon === "string" && /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(group.icon) ? group.icon.trim().slice(0, 32) : "",
             pages: (Array.isArray(group?.pages) ? group.pages : []).map((page) => ({
+                // The page's id in the app it came from (used to keep links between pages working)
+                id: typeof page?.id === "string" ? page.id.slice(0, 100) : "",
                 title: clean(page?.title, "Untitled", 200),
                 date: /^\d{2}\.\d{2}\.\d{4}$/.test(page?.date) ? page.date : "",
                 pinned: page?.pinned === true,
@@ -98,4 +100,4 @@ export function parseJotFile(raw) {
 
     if (groups.length === 0) throw new Error("This file does not contain any pages.");
     return groups;
-}
+}

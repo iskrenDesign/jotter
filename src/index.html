@@ -404,6 +404,10 @@
                     <span class="menu-item-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></svg></span>
                     <span class="menu-item-label">Add Image</span>
                 </div>
+                <div class="menu-item" role="option" id="slash-page-link" data-slash="page-link" data-keywords="link to page mention reference @ [[ other note">
+                    <span class="menu-item-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.7.7l3.6 3.6A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M8 13h8"/><path d="M8 17h5"/></svg></span>
+                    <span class="menu-item-label">Link to page</span>
+                </div>
             </div>
             <p class="slash-menu-empty" hidden>No results</p>
         </div>
@@ -412,6 +416,24 @@
             <span class="menu-item-shortcut">Esc</span>
         </div>
     </div>
+
+    <!-- Page picker: type "@" or "[[" in the page, or pick "Link to page" in the slash menu (js/page-link.js) -->
+    <div class="dropdown-menu slash-menu page-picker" id="page-picker" popover="manual">
+        <div class="slash-menu-list page-picker-list" role="listbox" aria-label="Link to page">
+            <p class="slash-menu-empty page-picker-empty" hidden>No pages found</p>
+        </div>
+        <div class="menu-item slash-menu-cancel" data-pick="cancel">
+            <span class="menu-item-label">Cancel</span>
+            <span class="menu-item-shortcut">Esc</span>
+        </div>
+    </div>
+    <template id="page-picker-item-template">
+        <div class="menu-item" role="option" aria-selected="false">
+            <span class="menu-item-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.7.7l3.6 3.6A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M8 13h8"/><path d="M8 17h5"/></svg></span>
+            <span class="menu-item-label"></span>
+            <span class="page-picker-folder"></span>
+        </div>
+    </template>
 
     <!-- Font size menu (filled by JavaScript) -->
     <div class="dropdown-menu toolbar-menu font-size-menu" id="font-size-menu" popover role="menu"></div>
@@ -524,4 +546,4 @@
         </div>
     </dialog>
 </body>
-</html>
+</html>
