@@ -1,6 +1,7 @@
 import { editor } from "./editor.js";
 import { placeMenu } from "./menus.js";
 import "./tooltip.js";
+import { openIconPicker } from "./icon-picker.js";
 import { confirmDialog } from "./dialog.js";
 import { loadIndex, saveIndex, loadPage, savePage, deletePage, ConflictError, onSaveStatus, retryFailedSaves, flushSaves } from "./storage.js";
 import { saveJotFile, openJotFile, parseJotFile } from "./jot.js";
@@ -97,12 +98,32 @@ function createPage(pageList, title = "New page", date = formatToday(), id = cry
     return page;
 }
  
-function createGroup(name = "New folder") {
+function createGroup(name = "New folder", icon = "") {
     const newGroup = groupTemplate.content.cloneNode(true);
     const group = newGroup.querySelector(".page-group");
     group.querySelector(".page-group-title").textContent = name;
+    setGroupIcon(group, icon);
     sidebarPages.append(newGroup);
     return group;
+}
+
+// Folder icon: an emoji chosen in the icon picker, or the default folder icon when there is none.
+// The emoji is kept in data-icon (saved with the folder); the default icon is only hidden, not removed.
+function setGroupIcon(group, icon) {
+    const iconButton = group.querySelector(".page-group-icon");
+    let emoji = iconButton.querySelector(".page-group-emoji");
+    if (!icon) {
+        delete group.dataset.icon;
+        emoji?.remove();
+        return;
+    }
+    group.dataset.icon = icon;
+    if (!emoji) {
+        emoji = document.createElement("span");
+        emoji.className = "page-group-emoji";
+        iconButton.append(emoji);
+    }
+    emoji.textContent = icon;
 }
  
 function removePageContent(page) {
@@ -201,7 +222,7 @@ document.addEventListener("click", (event) => {
     if (app.classList.contains("export-mode")) {
         if (event.target.closest(".select-box")) return;
         const row = event.target.closest(".page-group .page-item, .page-group-header");
-        if (row && !event.target.closest("button")) {
+        if (row && !event.target.closest("button:not(.group-icon-button)")) {
             row.querySelector(".select-box").click();
             return;
         }
@@ -212,6 +233,14 @@ document.addEventListener("click", (event) => {
         return;
     }
  
+    // Click a folder's icon to choose an emoji for it
+    const iconButton = event.target.closest(".group-icon-button");
+    if (iconButton) {
+        const group = iconButton.closest(".page-group");
+        openIconPicker(iconButton, Boolean(group.dataset.icon), (emoji) => setGroupIcon(group, emoji));
+        return;
+    }
+
     const toggle = event.target.closest(".page-group-toggle");
     if (toggle) {
         const isExpanded = toggle.getAttribute("aria-expanded") === "true";
@@ -400,7 +429,7 @@ async function duplicatePage(page) {
 async function duplicateGroup(group) {
     if (!group) return;
     flushTypingSaves();
-    const copy = createGroup(`${group.querySelector(".page-group-title").textContent} (Copy)`);
+    const copy = createGroup(`${group.querySelector(".page-group-title").textContent} (Copy)`, group.dataset.icon);
     group.after(copy);
     const pageList = copy.querySelector(".page-list");
     for (const page of group.querySelectorAll(".page-item")) {
@@ -547,6 +576,7 @@ async function exportSelection() {
         if (pages.length > 0) {
             groups.push({
                 name: group.querySelector(".page-group-title").textContent,
+                icon: group.dataset.icon || undefined,
                 collapsed: group.classList.contains("page-group-collapsed"),
                 pages,
             });
@@ -664,7 +694,7 @@ async function importJot() {
     let firstPage = null;
     let pinOrder = 0;
     for (const groupData of groups) {
-        const group = createGroup(groupData.name);
+        const group = createGroup(groupData.name, groupData.icon);
         anchor.after(group);
         anchor = group;
         for (const pageData of groupData.pages) {
@@ -783,6 +813,7 @@ function saveData() {
         });
         data.push({
             name: group.querySelector(".page-group-title").textContent,
+            icon: group.dataset.icon || undefined, // left out of the file when the folder uses the default icon
             collapsed: group.classList.contains("page-group-collapsed"),
             pages: pages,
         });
@@ -794,7 +825,7 @@ async function loadData() {
     const saved = await loadIndex();
     if (saved) {
         saved.forEach((groupData) => {
-            const group = createGroup(groupData.name);
+            const group = createGroup(groupData.name, typeof groupData.icon === "string" ? groupData.icon : "");
             if (groupData.collapsed) {
                 group.classList.add("page-group-collapsed");
                 group.querySelector(".page-group-toggle").setAttribute("aria-expanded", "false");
