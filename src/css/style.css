@@ -16,34 +16,31 @@
     --font-size-lg: clamp(1rem, 1rem + 0vw, 1rem);
     --font-size-xl: clamp(1.5rem, 1.5rem + 0vw, 1.5rem);
     /* Background */
-    --color-background-page: #ffffff;
-    --color-background-page-subtle: #f0f0f0;
-    --color-background-paper: #FFFFFF;
+    --color-background-page: #FFFFFF;
+    --color-background-page-subtle: #F0F0F0;
     --color-background-overlay: #242528CC;
     /* Surface */
-    --color-surface-transparent: #0f0e0e1A;
-    --color-surface-default: #dfdfdf;
-    --color-surface-subtle: #f8f8f8;
+    --color-surface-default: #F0F0F0;
+    --color-surface-card: #FFFFFF;
+    --color-surface-selected: #2425281A;
     --color-surface-brand: #4E61F6;
     --color-surface-brand-hover: #3745AF;
-    --color-surface-hover: #0000001A;
-    --color-surface-disabled: #0000001A;
+    --color-surface-hover: #2425281A;
+    --color-surface-disabled: #2425281A;
     --color-surface-danger: #EE443F;
-    --color-surface-inverted: #242528;
+    --color-surface-danger-hover: #A9302D;
+    --color-surface-th: #F0F0F0;
     /* Text */
-    --color-text-primary: #0f0e0e;
-    --color-text-secondary: #515151;
-    --color-text-supporting: #474747;
-    --color-text-placeholder: #7A7A7A;
+    --color-text-primary: #1F1F1F;
+    --color-text-subtle: #525252;
     --color-text-disabled: #A3A3A3;
     --color-text-on-surface: #FFFFFF;
-    --color-text-error: #832523;
-    --color-text-link: #006AB5;
+    --color-text-error: #A9302D;
+    --color-text-link: #4E61F6;
     --color-text-inverted: #FFFFFF;
     /* Icons */
-    --color-icon-default: #0f0e0e;
+    --color-icon-default: #292929;
     --color-icon-disabled: #a3a3a3;
-    --color-icon-active: #292929;
     --color-icon-on-surface: #FFFFFF;
     --color-icon-error: #832523;
     /* Border */
@@ -67,31 +64,38 @@
     --radius-40: clamp(2.5rem, 2.5rem + 0vw, 2.5rem);
 }
 
+/* Sidebar scrollbar thumb color, faded in and out (a local helper, not a design token) */
+@property --sidebar-scrollbar-thumb {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: transparent;
+}
+
 /* Dark theme: set by data-theme on <html> */
 :root[data-theme="dark"] {
     color-scheme: dark;
-    --color-background-page: #0f0e0e;
-    --color-background-page-subtle: #191918;
-    --color-background-paper: #191918;
+    --color-background-page: #1f1f1f;
+    --color-background-page-subtle: #292929;
     /* Surface */
-    --color-surface-default: #212121;
-    --color-surface-subtle: #1f1f1f;
-    --color-surface-transparent: #2425281A;
-    --color-surface-hover: #515151;
-    --color-surface-inverted: #FAFAFA;
+    --color-surface-default: #292929;
+    --color-surface-card: #1F1F1F;
+    --color-surface-selected: #FFFFFF1A;
+    --color-surface-hover: #FFFFFF1A;
+    --color-surface-disabled: #FFFFFF1A;
+    --color-surface-th: #474747;
     /* Text */
     --color-text-primary: #FAFAFA;
-    --color-text-secondary: #a3a3a3;
-    --color-text-inverted: #1F1F1F;
+    --color-text-subtle: #A3A3A3;
+    --color-text-disabled: #7A7A7A;
+    --color-text-inverted: #242528;
     --color-text-error: #EE443F;
-    --color-text-link: #7AB4FF;
+    --color-text-link: #8895F9;
     /* Icons */
-    --color-icon-default: #FFFFFF;
-    --color-icon-disabled: #a3a3a3;
-    --color-icon-active: #FFFFFF;
+    --color-icon-default: #F0F0F0;
+    --color-icon-disabled: #474747;
     --color-icon-error: #EE443F;
     /* Border */
-    --color-border-default: #515151;
+    --color-border-default: #474747;
 }
 
 /* Body */
@@ -164,6 +168,17 @@ hr {
         min-height: 0;
         overflow-y: auto;
         z-index: 99;
+        /* Scrollbar like macOS: hidden at rest, shown while scrolling, then fades out.
+           The gutter is always kept, so the list never shifts when the bar shows.
+           js/scrollbars.js adds .is-scrolling while the list scrolls. */
+        scrollbar-gutter: stable;
+        scrollbar-width: thin;
+        scrollbar-color: var(--sidebar-scrollbar-thumb) transparent;
+        transition: --sidebar-scrollbar-thumb 0.4s;
+        &.is-scrolling {
+            --sidebar-scrollbar-thumb: var(--color-text-disabled);
+            transition-duration: 0.1s;
+        }
     }
 
     /* Theme switch */
@@ -212,7 +227,7 @@ hr {
         padding: var(--space-12) var(--space-12);
         border: 1px solid var(--color-border-default);
         border-radius: var(--radius-8);
-        background-color: var(--color-surface-default);
+        /* background-color: var(--color-surface-default); */
         &:focus-within {
             border-color: var(--color-border-brand);
         }
@@ -227,7 +242,7 @@ hr {
             line-height: 1rem;
             color: var(--color-text-primary);
             &::placeholder {
-                color: var(--color-text-placeholder);
+                color: var(--color-text-subtle);
             }
         }
     }
@@ -330,7 +345,7 @@ hr {
         cursor: pointer;
         &:hover,
         &[aria-current="page"] {
-            background-color: var(--color-surface-default);
+            background-color: var(--color-surface-selected);
         }
         &:hover .page-item-menu,
         &:focus-within .page-item-menu {
@@ -364,7 +379,7 @@ hr {
     .page-item-date {
         font-size: var(--font-size-sm);
         line-height: 0.75rem;
-        color: var(--color-text-secondary);
+        color: var(--color-text-subtle);
     }
     .page-item-menu {
         visibility: hidden;
@@ -396,7 +411,7 @@ hr {
         gap: var(--space-8);
         height: 2rem;
         padding: var(--space-8) var(--space-16);
-        background-color: var(--color-background-page-subtle);
+        background-color: var(--color-surface-default);
         border-radius: var(--radius-8);
     }
     .page-title {
@@ -415,7 +430,7 @@ hr {
         text-overflow: ellipsis;
         font-size: var(--font-size-lg);
         line-height: 1.5rem;
-        color: var(--color-text-secondary);
+        color: var(--color-text-subtle);
         user-select: none;
         &:empty {
             display: none;
@@ -456,8 +471,7 @@ hr {
         margin-inline: auto;
         padding: var(--space-4);
         overflow-x: auto;
-        background-color: var(--color-background-page);
-        border: 1px solid var(--color-border-default);
+        background-color: var(--color-surface-default);
         border-radius: var(--radius-8);
     }
     .toolbar-button {
@@ -475,7 +489,7 @@ hr {
         cursor: pointer;
         &:hover,
         &[aria-pressed="true"] {
-            color: var(--color-icon-active);
+            color: var(--color-icon-default);
             background-color: var(--color-surface-hover);
         }
         &:disabled {
@@ -614,7 +628,7 @@ hr {
     margin: 0;
     inset: auto;
     padding: var(--space-8);
-    background-color: var(--color-background-page);
+    background-color: var(--color-surface-card);
     border: 1px solid var(--color-border-default);
     border-radius: var(--radius-16);
     box-shadow: 0 18px 88px -4px #13192724, 0 8px 28px -6px #1319271F;
@@ -717,7 +731,7 @@ hr {
             outline: none;
         }
         &::placeholder {
-            color: var(--color-text-placeholder);
+            color: var(--color-text-subtle);
         }
     }
 }
@@ -768,7 +782,7 @@ hr {
     margin: var(--space-8) var(--space-4) var(--space-4);
     font-size: var(--font-size-sm);
     font-weight: 600;
-    color: var(--color-text-secondary);
+    color: var(--color-text-subtle);
 }
 .icon-picker-section:first-of-type .icon-picker-heading {
     margin-top: 0;
@@ -785,7 +799,7 @@ hr {
     margin: var(--space-24) 0;
     text-align: center;
     font-size: var(--font-size-md);
-    color: var(--color-text-secondary);
+    color: var(--color-text-subtle);
 }
 .icon-picker-hint {
     margin: 0;
@@ -793,7 +807,7 @@ hr {
     border-top: 1px solid var(--color-border-default);
     font-size: var(--font-size-sm);
     line-height: 1.25rem;
-    color: var(--color-text-secondary);
+    color: var(--color-text-subtle);
     kbd {
         font: inherit;
         padding: 0 var(--space-4);
@@ -883,7 +897,7 @@ hr {
     text-overflow: ellipsis;
     white-space: nowrap;
     font-size: var(--font-size-md);
-    color: var(--color-text-secondary);
+    color: var(--color-text-subtle);
 }
 
 /* Link to another page: just the page name, in link colour (js/page-link.js) */
@@ -970,7 +984,7 @@ hr {
     line-height: 1rem;
     color: var(--color-text-primary);
     &::placeholder {
-        color: var(--color-text-placeholder);
+        color: var(--color-text-subtle);
     }
 }
 .link-submit {
@@ -1025,7 +1039,7 @@ hr {
     margin: 0;
     font-size: var(--font-size-lg);
     line-height: 1.5rem;
-    color: var(--color-text-secondary);
+    color: var(--color-text-subtle);
 }
 .confirm-dialog-actions {
     display: flex;
@@ -1076,12 +1090,13 @@ hr {
         top: calc(100% + 8px);
         right: -4px;
         padding: var(--space-4) var(--space-8);
-        border-radius: var(--radius-4);
-        background-color: var(--color-surface-inverted);
-        color: var(--color-text-inverted);
+        border-radius: var(--radius-16);
+        background-color: var(--color-surface-default);
+        color: var(--color-text-primary);
         font-family: var(--font-body);
-        font-size: var(--font-size-lg);
-        line-height: 1.5rem;
+        font-size: var(--font-size-md);
+        line-height: 1.25rem;
+        box-shadow: 0 8px 28px -6px #1319271F;
         white-space: nowrap;
         pointer-events: none;
         animation: tooltip-float 1.6s ease-in-out infinite;
@@ -1093,7 +1108,7 @@ hr {
         right: 4px;
         width: 8px;
         height: 4px;
-        background-color: var(--color-surface-inverted);
+        background-color: var(--color-surface-default);
         clip-path: polygon(50% 0, 100% 100%, 0 100%);
         animation: tooltip-float 1.6s ease-in-out infinite;
     }
@@ -1108,6 +1123,9 @@ hr {
     .app.no-pages .add-page-button::after,
     .app.no-pages .add-page-button::before {
         animation: none;
+    }
+    .app .sidebar-pages {
+        transition: none;
     }
 }
 
@@ -1246,7 +1264,7 @@ hr {
         margin-top: var(--space-8);
         font-size: var(--font-size-lg);
         font-weight: 700;
-        color: var(--color-text-secondary);
+        color: var(--color-text-subtle);
     }
 }
 
@@ -1274,44 +1292,44 @@ li[data-checked="true"] > div {
 
 /* Quote line colors. Saved as a name on the quote, so each theme shows its own shade. */
 :root {
-    --quote-grey: #9B9A97;
-    --quote-grey-background: #F5F5F5;
+    --quote-grey: #A3A3A3;
+    --quote-grey-background: #F0F0F0;
     --quote-brown: #9F6B53;
     --quote-brown-background: #F8F4F2;
     --quote-orange: #D9730D;
     --quote-orange-background: #FEF5EC;
-    --quote-yellow: #CB912F;
-    --quote-yellow-background: #FBF6EE;
-    --quote-green: #448361;
-    --quote-green-background: #F2F8F5;
-    --quote-blue: #337EA9;
-    --quote-blue-background: #EFF6FA;
+    --quote-yellow: #FFBB33;
+    --quote-yellow-background: #FFF7E6;
+    --quote-green: #69C57D;
+    --quote-green-background: #ECF8EF;
+    --quote-blue: #7181F8;
+    --quote-blue-background: #EDEFFE;
     --quote-purple: #9065B0;
     --quote-purple-background: #F5F2F8;
     --quote-pink: #C14C8A;
     --quote-pink-background: #FAF0F5;
-    --quote-red: #D44C47;
-    --quote-red-background: #FBEFEE;
+    --quote-red: #F16965;
+    --quote-red-background: #FDECEC;
 }
 :root[data-theme="dark"] {
-    --quote-grey: #9B9B9B;
-    --quote-grey-background: #212121;
+    --quote-grey: #525252;
+    --quote-grey-background: #292929;
     --quote-brown: #BA856F;
     --quote-brown-background: #271F1B;
     --quote-orange: #C77D48;
     --quote-orange-background: #2A2018;
-    --quote-yellow: #CA9849;
-    --quote-yellow-background: #2A2318;
-    --quote-green: #529E72;
-    --quote-green-background: #1C2620;
-    --quote-blue: #5E87C9;
-    --quote-blue-background: #191F29;
+    --quote-yellow: #E89B00;
+    --quote-yellow-background: #3D2900;
+    --quote-green: #3DA755;
+    --quote-green-background: #163C1E;
+    --quote-blue: #4758E0;
+    --quote-blue-background: #14193E;
     --quote-purple: #9D68D3;
     --quote-purple-background: #21182A;
     --quote-pink: #D15796;
     --quote-pink-background: #2B1821;
-    --quote-red: #DF5452;
-    --quote-red-background: #2D1616;
+    --quote-red: #D93E39;
+    --quote-red-background: #411311;
 }
 [data-color="grey"]   { --quote-color: var(--quote-grey); --quote-background: var(--quote-grey-background); }
 [data-color="brown"]  { --quote-color: var(--quote-brown); --quote-background: var(--quote-brown-background); }
@@ -1398,7 +1416,7 @@ li[data-checked="true"] > div {
     gap: var(--space-12);
     padding: var(--space-4);
     border-radius: var(--radius-4);
-    background-color: var(--color-surface-transparent);
+    background-color: var(--color-surface-default);
 }
 .page-zoom-value {
     min-width: 3rem;
@@ -1663,7 +1681,7 @@ body.is-dragging-group * {
 }
 
 .tiptap th {
-    background-color: var(--color-surface-subtle);
+    background-color: var(--color-surface-th);
     font-weight: 700;
     text-align: left;
 }
@@ -1676,8 +1694,8 @@ body.is-dragging-group * {
     .tiptap table {
         border-collapse: separate !important;
         border-spacing: 0;
-        border-top: 1px solid var(--color-text-disabled);
-        border-left: 1px solid var(--color-text-disabled);
+        border-top: 1px solid var(--color-border-default);
+        border-left: 1px solid var(--color-border-default);
     }
     .tiptap td,
     .tiptap th {
@@ -1720,7 +1738,7 @@ body.is-dragging-group * {
     align-items: center;
     justify-content: center;
     padding: 0;
-    border: 1px solid var(--color-text-disabled);
+    border: 1px solid var(--color-border-default);
     border-radius: var(--radius-4);
     background-color: var(--color-surface-default);
     color: var(--color-icon-default);
@@ -1815,7 +1833,7 @@ body.is-dragging-group * {
     gap: var(--space-8);
     font-size: var(--font-size-md);
     line-height: 1rem;
-    color: var(--color-text-secondary);
+    color: var(--color-text-subtle);
     white-space: nowrap;
     &[data-status="error"] {
         color: var(--color-text-error);
@@ -2003,29 +2021,20 @@ body.is-dragging-group * {
         display: none;
     }
 }
-/* Tooltips for icon-only buttons (see js/tooltip.js). Design: Figma "Tooltip" (304:5725),
-   with its Light and Dark mode colors. */
-:root {
-    --tooltip-background: #fafafa;
-    --tooltip-text: #1f1f1f;
-    --tooltip-shortcut: #7a7a7a;
-}
-:root[data-theme="dark"] {
-    --tooltip-background: #1f1f1f;
-    --tooltip-text: #fafafa;
-}
+/* Tooltips for icon-only buttons (see js/tooltip.js). Design: Figma "Tooltip" (226:2470),
+   using the Mapped tokens for Light and Dark mode. */
 .tooltip {
     position: fixed;
     inset: auto;
     margin: 0;
-    padding: var(--space-8) var(--space-16);
+    padding: var(--space-4) var(--space-8);
     border: none;
     border-radius: var(--radius-16);
-    background-color: var(--tooltip-background);
-    color: var(--tooltip-text);
+    background-color: var(--color-surface-default);
+    color: var(--color-text-primary);
     font-family: var(--font-body);
-    font-size: var(--font-size-lg);
-    line-height: 1rem;
+    font-size: var(--font-size-md);
+    line-height: 1.25rem;
     white-space: nowrap;
     pointer-events: none;
     box-shadow: 0 8px 28px -6px #1319271F;
@@ -2033,12 +2042,12 @@ body.is-dragging-group * {
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: var(--space-12);
+        gap: var(--space-8);
     }
 }
 .tooltip-shortcut {
     font: inherit;
-    color: var(--tooltip-shortcut);
+    color: var(--color-text-disabled);
     &[hidden] {
         display: none;
     }

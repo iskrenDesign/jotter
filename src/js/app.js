@@ -1,6 +1,7 @@
 import { editor } from "./editor.js";
 import { placeMenu } from "./menus.js";
 import "./tooltip.js";
+import "./scrollbars.js";
 import { openIconPicker } from "./icon-picker.js";
 import { confirmDialog } from "./dialog.js";
 import { loadIndex, saveIndex, loadPage, savePage, deletePage, ConflictError, onSaveStatus, retryFailedSaves, flushSaves } from "./storage.js";
