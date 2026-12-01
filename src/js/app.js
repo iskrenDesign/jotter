@@ -23,6 +23,7 @@ const moveMenu = document.querySelector("#move-menu");
 const pageTitle = document.querySelector(".page-title");
 const pageFolder = document.querySelector(".page-folder");
 const headerPageMenu = document.querySelector(".header-page-menu");
+const pageWidthButton = document.querySelector(".header-page-width");
 const searchInput = document.querySelector(".search-input");
  
 // State
@@ -143,6 +144,7 @@ async function selectPage(page) {
     pageTitle.textContent = page.querySelector(".page-item-title").textContent;
     showFolderName();
     headerPageMenu.hidden = false;
+    showPageWidth();
     flushTypingSaves();
     const content = await loadPage(page.dataset.id);
     if (selectedPage !== page) return;
@@ -195,10 +197,26 @@ function clearSelection() {
     pageTitle.textContent = "";
     showFolderName();
     headerPageMenu.hidden = true;
+    showPageWidth();
     editor.commands.clearContent();
     editor.setEditable(false);
 }
  
+// Page width: compact (the default) or full width, saved with each page in data-full-width
+function showPageWidth() {
+    const fullWidth = selectedPage?.dataset.fullWidth === "true";
+    app.classList.toggle("page-full-width", fullWidth);
+    pageWidthButton.hidden = !selectedPage;
+    pageWidthButton.setAttribute("aria-label", fullWidth ? "Compact page width" : "Full page width");
+}
+
+pageWidthButton.addEventListener("click", () => {
+    if (!selectedPage) return;
+    if (selectedPage.dataset.fullWidth === "true") delete selectedPage.dataset.fullWidth;
+    else selectedPage.dataset.fullWidth = "true";
+    showPageWidth(); // the sidebar watcher below saves the change
+});
+
 // Pinned pages: a copy of the page is shown in the Pinned section at the top
 function originalOf(item) {
     if (!item || !item.closest(".pinned-list")) return item;
@@ -449,7 +467,9 @@ async function copyPage(page, pageList) {
     } catch {
         // Retried in the background; the copy is still added to the sidebar
     }
-    return createPage(pageList, title, undefined, id);
+    const copy = createPage(pageList, title, undefined, id);
+    if (page.dataset.fullWidth) copy.dataset.fullWidth = page.dataset.fullWidth;
+    return copy;
 }
 
 async function duplicatePage(page) {
@@ -605,6 +625,7 @@ async function exportSelection() {
                 title: page.querySelector(".page-item-title").textContent,
                 date: page.querySelector(".page-item-date").textContent,
                 pinned: Boolean(page.dataset.pinnedAt),
+                fullWidth: page.dataset.fullWidth === "true" || undefined, // left out for compact pages
                 // The open page may have changes that are not saved yet
                 content: page === selectedPage ? editor.getHTML() : await loadPage(page.dataset.id),
             });
@@ -745,6 +766,7 @@ async function importJot() {
             const page = createPage(group.querySelector(".page-list"), pageData.title, pageData.date || undefined, id);
             await savePage(id, remapPageLinks(pageData.content, newIds));
             if (pageData.pinned) page.dataset.pinnedAt = Date.now() + pinOrder++;
+            if (pageData.fullWidth) page.dataset.fullWidth = "true";
             firstPage ??= page;
         }
     }
@@ -852,6 +874,7 @@ function saveData() {
                 title: page.querySelector(".page-item-title").textContent,
                 date: page.querySelector(".page-item-date").textContent,
                 pinnedAt: Number(page.dataset.pinnedAt) || 0,
+                fullWidth: page.dataset.fullWidth === "true" || undefined, // left out for compact pages
             });
         });
         data.push({
@@ -876,6 +899,7 @@ async function loadData() {
             groupData.pages.forEach((pageData) => {
                 const page = createPage(group.querySelector(".page-list"), pageData.title, pageData.date, pageData.id);
                 if (pageData.pinnedAt) page.dataset.pinnedAt = pageData.pinnedAt;
+                if (pageData.fullWidth === true) page.dataset.fullWidth = "true";
             });
         });
     }
@@ -943,6 +967,7 @@ async function keepConflictCopy(id, text) {
         // Retried in the background; the copy is still added to the sidebar
     }
     const copy = createPage(original.closest(".page-list"), title, undefined, copyId);
+    if (original.dataset.fullWidth) copy.dataset.fullWidth = original.dataset.fullWidth;
     original.after(copy);
     if (isOpen) await selectPage(copy);
     alert(`"${original.querySelector(".page-item-title").textContent}" was changed outside Jotter, for example on another computer.\n\nBoth versions are kept. Your version is saved as "${title}".`);

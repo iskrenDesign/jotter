@@ -449,6 +449,18 @@ hr {
         padding: var(--space-40);
         box-sizing: border-box;
     }
+    /* Full page width: the page fills the window, with 16px all around (button in the page header) */
+    &.page-full-width .page-body {
+        max-width: none;
+        padding: var(--space-16);
+    }
+    .header-page-width .page-width-compact-icon,
+    &.page-full-width .header-page-width .page-width-wide-icon {
+        display: none;
+    }
+    &.page-full-width .header-page-width .page-width-compact-icon {
+        display: block;
+    }
     .page-editor .tiptap {
         min-height: calc(100vh - 14rem); /* click anywhere below the text to keep writing */
         background-color: none!important;
