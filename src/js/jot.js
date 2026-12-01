@@ -9,7 +9,7 @@ export function cleanFileName(name) {
     return cleaned || "Jotter export";
 }
 
-// folders: [{ name, icon, collapsed, pages: [{ id, title, date, pinned, content }] }]
+// folders: [{ name, icon, collapsed, pages: [{ id, title, date, pinned, fullWidth, content }] }]
 // Returns true when the file was saved, false when the person cancelled
 export async function saveJotFile(groups, fileName) {
     const text = JSON.stringify({
@@ -93,6 +93,7 @@ export function parseJotFile(raw) {
                 title: clean(page?.title, "Untitled", 200),
                 date: /^\d{2}\.\d{2}\.\d{4}$/.test(page?.date) ? page.date : "",
                 pinned: page?.pinned === true,
+                fullWidth: page?.fullWidth === true,
                 content: typeof page?.content === "string" ? page.content : "",
             })),
         }))
