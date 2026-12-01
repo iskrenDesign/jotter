@@ -175,10 +175,11 @@ toolbar.addEventListener("click", (event) => {
 });
 
 // Dropdowns on the toolbar: text alignment and lists
-// A selected picture or video card is moved as a whole block; anything else aligns its text
+// A selected picture is moved as a whole block; anything else aligns its text.
+// (Video cards always fill the whole row, so they have nothing to align.)
 function selectedBlock() {
     const { node } = editor.state.selection;
-    return node && ["image", "videoCard"].includes(node.type.name) ? node : null;
+    return node && node.type.name === "image" ? node : null;
 }
 
 function align(value) {

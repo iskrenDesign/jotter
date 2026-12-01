@@ -286,7 +286,9 @@ function convertBlock(node, ctx, opts) {
         return lines.map((line) => makeParagraph(textRun(line, { mono: true }), { ...opts, shade: true, tight: true }));
     }
  
-    // Anything else (div, section, custom blocks such as video cards)
+    if (tag === "FIGURE" && node.hasAttribute("data-video-card")) return convertVideoCard(node, ctx, opts);
+
+    // Anything else (div, section, custom blocks)
     if (hasBlockChildren(node)) return convertNodes(node.childNodes, ctx, opts);
     const url = node.getAttribute("data-url") || node.getAttribute("data-href") || node.getAttribute("href");
     let content;
@@ -302,6 +304,25 @@ function convertBlock(node, ctx, opts) {
     return [makeParagraph(content, opts, { jc: alignOf(node) })];
 }
  
+// A video card: thumbnail, linked title, description and link, each on its own line
+function convertVideoCard(node, ctx, opts) {
+    const url = node.getAttribute("data-url") || "";
+    const linked = (text, format) => {
+        if (!/^https?:/i.test(url)) return textRun(text, format);
+        ctx.links.push(url);
+        return `<w:hyperlink r:id="rIdL${ctx.links.length}" w:history="1">${textRun(text, { ...format, link: true })}</w:hyperlink>`;
+    };
+    const out = [];
+    const image = node.querySelector("img");
+    if (image) out.push(makeParagraph(imageRun(image, ctx), opts));
+    const title = node.querySelector(".video-card-title, figcaption")?.textContent.trim() || url;
+    out.push(makeParagraph(linked(title, { bold: true }), opts));
+    const description = node.querySelector(".video-card-description")?.textContent.trim();
+    if (description) out.push(makeParagraph(textRun(description, {}), opts));
+    if (url && title !== url) out.push(makeParagraph(linked(url, {}), opts));
+    return out;
+}
+
 // Goes through a list of nodes: block elements become their own blocks,
 // and loose text and inline elements are gathered into paragraphs
 function convertNodes(nodes, ctx, opts) {
