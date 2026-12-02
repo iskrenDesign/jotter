@@ -2143,3 +2143,255 @@ body.is-dragging-group * {
         display: none !important;
     }
 }
+
+/* Page outline (js/outline.js): a short line for each heading on the right edge, like on Medium.
+   Hover it, or Tab to it, to see the heading names. Uses the same tokens as the menus,
+   so it follows Light, Dark and Windows high contrast. */
+.page-editor {
+    position: relative; /* for the flash behind a heading you jump to */
+}
+.page-outline {
+    position: fixed;
+    top: 50%;
+    right: var(--space-24);
+    z-index: 5;
+    translate: 0 -50%;
+    &[hidden] {
+        display: none;
+    }
+}
+/* The lines: longest for a Header, shorter for a Title, shortest for a Subtitle */
+.page-outline-rail {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--space-8);
+    width: 2.5rem;
+    max-height: 60vh;
+    padding: var(--space-8);
+    overflow: hidden;
+    border: none;
+    border-radius: var(--radius-8);
+    background: none;
+    cursor: pointer;
+    transition: opacity 120ms;
+}
+.page-outline-line {
+    flex-shrink: 0;
+    width: 1.5rem;
+    height: 2px;
+    border-radius: 1px;
+    background-color: var(--color-text-disabled);
+    &[data-level="2"] { width: 1rem; }
+    &[data-level="3"] { width: 0.625rem; }
+    /* The section you are reading */
+    &.is-active {
+        background-color: var(--color-text-primary);
+    }
+}
+/* The names: shown over the lines while the mouse is on them, or after Enter from the keyboard */
+.page-outline-panel {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    display: flex;
+    width: max-content;
+    min-width: 12rem;
+    max-width: 18rem;
+    max-height: 70vh;
+    padding: var(--space-8);
+    box-sizing: border-box;
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-16);
+    background-color: var(--color-surface-card);
+    box-shadow: 0 18px 88px -4px #13192724, 0 8px 28px -6px #1319271F;
+    translate: 4px -50%;
+    opacity: 0;
+    visibility: hidden;
+    /* Closing waits a moment, so the names do not vanish when the mouse slips off for a second */
+    transition: opacity 120ms, translate 120ms, visibility 0s linear 250ms;
+    transition-delay: 150ms;
+}
+.page-outline:hover .page-outline-panel,
+.page-outline.is-open .page-outline-panel {
+    translate: 0 -50%;
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 120ms, translate 120ms, visibility 0s;
+    transition-delay: 80ms; /* opening waits a little, so passing over the lines does not open it */
+}
+.page-outline.is-open .page-outline-panel {
+    transition-delay: 0s; /* from the keyboard: at once, so the names can take the focus */
+}
+.page-outline:hover .page-outline-rail,
+.page-outline.is-open .page-outline-rail {
+    opacity: 0;
+}
+.page-outline-list {
+    flex: 1;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+    scrollbar-width: thin;
+}
+.page-outline-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    /* Indented by level: Header, Title, Subtitle */
+    &[data-level="2"] { padding-left: var(--space-12); }
+    &[data-level="3"] { padding-left: var(--space-24); }
+}
+.page-outline-link {
+    flex: 1;
+    min-width: 0;
+    padding: var(--space-4) var(--space-8) var(--space-4) var(--space-16);
+    border: none;
+    border-radius: var(--radius-8);
+    background: none;
+    font: inherit;
+    font-size: var(--font-size-md);
+    line-height: 1.25rem;
+    color: var(--color-text-subtle);
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    &:hover {
+        color: var(--color-text-primary);
+        background-color: var(--color-surface-hover);
+    }
+    /* The section you are reading: a dot and the link colour */
+    &[aria-current] {
+        position: relative;
+        color: var(--color-text-link);
+        font-weight: 600;
+        &::before {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: var(--space-4);
+            width: 0.375rem;
+            height: 0.375rem;
+            border-radius: 50%;
+            background-color: currentColor;
+            translate: 0 -50%;
+        }
+    }
+}
+.page-outline-item[data-level="1"] .page-outline-link {
+    color: var(--color-text-primary);
+}
+.page-outline-item[data-level="1"] .page-outline-link[aria-current] {
+    color: var(--color-text-link);
+}
+/* Copy link to section: shows on the row under the mouse, or with the keyboard */
+.page-outline-copy {
+    display: flex;
+    flex-shrink: 0;
+    padding: var(--space-4);
+    border: none;
+    border-radius: var(--radius-4);
+    background: none;
+    color: var(--color-icon-default);
+    cursor: pointer;
+    opacity: 0;
+    &:hover {
+        background-color: var(--color-surface-hover);
+    }
+    .page-outline-copied-icon,
+    &.is-copied .page-outline-copy-icon {
+        display: none;
+    }
+    &.is-copied .page-outline-copied-icon {
+        display: block;
+    }
+}
+.page-outline-item:hover .page-outline-copy,
+.page-outline-copy:focus-visible,
+.page-outline-copy.is-copied {
+    opacity: 1;
+}
+/* For screen readers only: "Link copied" */
+.page-outline-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+/* Jumping to a section: the heading lights up for a moment */
+.outline-flash {
+    position: absolute;
+    left: calc(var(--space-8) * -1);
+    right: calc(var(--space-8) * -1);
+    border-radius: var(--radius-8);
+    background-color: var(--color-surface-brand);
+    opacity: 0;
+    pointer-events: none;
+    animation: outline-flash 1.4s ease-out;
+}
+@keyframes outline-flash {
+    0%, 30% { opacity: 0.16; }
+    100% { opacity: 0; }
+}
+
+/* Link to a section: "Page › Heading" in a page, with the same look as a page link */
+.page-picker-section .menu-item-icon {
+    color: var(--color-icon-default);
+}
+.page-picker-first-section {
+    border-top: 1px solid var(--color-border-default);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .page-outline-panel,
+    .page-outline:hover .page-outline-panel,
+    .page-outline.is-open .page-outline-panel,
+    .page-outline-rail {
+        transition: none;
+    }
+    .outline-flash {
+        animation-duration: 0.01s;
+    }
+}
+/* Windows high contrast: lines in the text colour, the current section in the highlight colour */
+@media (forced-colors: active) {
+    .page-outline-line {
+        background-color: GrayText;
+        &.is-active {
+            background-color: Highlight;
+        }
+    }
+    .page-outline-panel {
+        border: 1px solid CanvasText;
+    }
+    .page-outline-link {
+        color: CanvasText;
+        &[aria-current] {
+            color: Highlight;
+        }
+        &:hover {
+            outline: 1px solid Highlight;
+            outline-offset: -1px;
+        }
+    }
+    .page-outline-copy {
+        color: ButtonText;
+    }
+    .outline-flash {
+        background-color: Highlight;
+    }
+}
+@media print {
+    .page-outline,
+    .outline-flash {
+        display: none !important;
+    }
+    .page-editor {
+        margin-right: 0 !important;
+    }
+}
