@@ -9,6 +9,7 @@ import { saveJotFile, openJotFile, parseJotFile } from "./jot.js";
 import { buildDocx, saveDocxFile } from "./docx.js";
 import { checkForUpdates } from "./updater.js";
 import { pageDirectory, refreshPageLinks, plainPageLinks, remapPageLinks } from "./page-link.js";
+import { setupOutline, scrollToHeading } from "./outline.js";
  
 // Elements
 const app = document.querySelector(".app");
@@ -179,18 +180,28 @@ pageDirectory.find = (id) => {
 };
 pageDirectory.all = () => [...document.querySelectorAll(".page-group .page-item")].map(pageInfo);
 pageDirectory.currentId = () => selectedPage?.dataset.id ?? null;
-pageDirectory.open = (id) => {
+pageDirectory.open = async (id, headingId) => {
     const page = pageById(id);
     if (!page) return;
+    // A link to a section of the page that is already open: just scroll to it
+    if (headingId && page === selectedPage) {
+        scrollToHeading(editor, headingId);
+        return;
+    }
     const group = page.closest(".page-group");
     if (group.classList.contains("page-group-collapsed")) group.querySelector(".page-group-toggle").click();
     if (searchInput.value) {
         searchInput.value = "";
         searchInput.dispatchEvent(new Event("input"));
     }
-    selectPage(page);
     page.scrollIntoView({ block: "nearest" });
+    await selectPage(page);
+    // A link to a section: once the page is shown, jump to the heading (the page opens at the top when it is gone)
+    if (headingId && selectedPage === page) requestAnimationFrame(() => scrollToHeading(editor, headingId, { smooth: false }));
 };
+
+// Page outline on the right edge: a line for each heading (js/outline.js)
+setupOutline(editor);
 
 function clearSelection() {
     selectedPage = null;

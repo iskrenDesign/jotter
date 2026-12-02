@@ -418,6 +418,7 @@ setupSlashMenu(editor, placeMenu, {
     "link":      () => linkButton.click(),
     "image":     () => imageButton.click(),
     "page-link": () => pagePicker.openAtCursor(),
+    "section-link": () => pagePicker.openAtCursor({ sections: true }),
 });
 
 // Print
