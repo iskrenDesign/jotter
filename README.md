@@ -1,4 +1,4 @@
-# jotter
+# Jotter
 
 A lightweight, local note-taking app for Windows. Your notes stay on your computer, in plain files you own. No account, no cloud, no internet connection needed.
 
@@ -6,8 +6,6 @@ A lightweight, local note-taking app for Windows. Your notes stay on your comput
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
   <img alt="Jotter with folders and pinned pages in the sidebar, and a page with headings, a coloured quote, a checklist and a table" src="docs/screenshot-light.png">
 </picture>
-
-> **Status:** early pre-release. Jotter is usable, but it is still changing quickly. Back up your `Documents\Jotter` folder if your notes are important.
 
 ## Features
 
@@ -137,6 +135,7 @@ Jotter is free, and it will stay free. If it helps you, you can buy me a coffee 
 
 Jotter is free to use, but it is not open source. Copyright © 2026 Iskren Ivalinov Ivanov. All rights reserved.
 
-You may install and use the official installer. Copying, modifying or distributing Jotter, or reusing any part of it, requires written permission. See [LICENSE](LICENSE) for the full terms.
+You may download and use Jotter for free. You may not copy, modify, redistribute or
+publish the code or app without written permission. See [LICENSE](LICENSE) for the full terms.
 
 Versions 0.1.0 and 0.1.1 were released under the MIT License, and that license still applies to those versions.
