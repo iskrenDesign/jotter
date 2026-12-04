@@ -94,14 +94,6 @@ Get the latest Windows installer from the [Releases page](https://github.com/isk
 
 > Windows may show a "Windows protected your PC" (SmartScreen) message, because the installer is not code-signed yet. Click **More info**, then **Run anyway**.
 
-## Roadmap
-
-- [x] Automatic updates
-- [ ] Feedback prompt
-- [ ] Fit-to-window zoom
-- [ ] Page titles as file names, folders as real folders, and images saved as separate files
-- [ ] Branded installer images
-- [ ] Android version
 
 ## Built with
 
