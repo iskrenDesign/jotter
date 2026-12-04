@@ -2495,7 +2495,7 @@ body.is-dragging-group * {
     align-items: center;
     gap: var(--space-8);
     padding: var(--space-4);
-    background-color: var(--color-surface-default);
+    background-color: var(--color-surface-card);
     border: 1px solid var(--color-border-default);
     border-radius: var(--radius-8);
     box-shadow: 0 8px 28px -6px #1319271F;
