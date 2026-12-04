@@ -134,8 +134,93 @@ export function createTableActions(editor) {
         }).run();
     }
 
+    // Rebuild the table with its rows (or the cells of each row) in a new order.
+    // Header cells stay where they were: the header row is always the first row, and the header
+    // column always the first column, whatever is moved into that place.
+    function reorder(ctx, order, kind) {
+        const rows = [];
+        ctx.table.forEach((row) => rows.push(row));
+        const typeAt = (rowIndex, colIndex) => rows[rowIndex].child(colIndex).type;
+        const newRows = (kind === "row" ? order.map((from) => rows[from]) : rows).map((row, rowIndex) => {
+            const cells = [];
+            row.forEach((cell) => cells.push(cell));
+            const ordered = kind === "column" ? order.map((from) => cells[from]) : cells;
+            return row.type.create(row.attrs, ordered.map((cell, colIndex) => {
+                const type = typeAt(rowIndex, colIndex);
+                return cell.type === type ? cell : type.create(cell.attrs, cell.content, cell.marks);
+            }));
+        });
+        return ctx.table.type.create(ctx.table.attrs, newRows, ctx.table.marks);
+    }
+
+    // Moving only works on tables without merged cells
+    const isSimple = (table) => {
+        let simple = true;
+        table.descendants((node) => {
+            if ((node.attrs.colspan || 1) > 1 || (node.attrs.rowspan || 1) > 1) simple = false;
+            return node.type.name === "table" || node.type.name === "tableRow";
+        });
+        let width = -1;
+        table.forEach((row) => {
+            if (width < 0) width = row.childCount;
+            else if (row.childCount !== width) simple = false;
+        });
+        return simple;
+    };
+
+    // Move a row or column from one place to another. "to" is the gap it is dropped in:
+    // 0 is before the first one, the count is after the last one.
+    function move(ctx, kind, from, to) {
+        const count = kind === "row" ? ctx.table.childCount : ctx.table.firstChild.childCount;
+        if (!isSimple(ctx.table) || to === from || to === from + 1) return false;
+        const order = [...Array(count).keys()];
+        order.splice(from, 1);
+        const target = to > from ? to - 1 : to;
+        order.splice(target, 0, from);
+        const table = reorder(ctx, order, kind);
+        chain().command(({ tr }) => {
+            tr.replaceWith(ctx.tablePos, ctx.tablePos + ctx.table.nodeSize, table);
+            return true;
+        }).run();
+        // Select the row or column in its new place
+        selectCells({ table, tableStart: ctx.tablePos + 1 }, kind, target);
+        return true;
+    }
+
+    // Select a whole row, column or table, so the cell toolbar shows for it
+    function selectCells(ctx, kind, index) {
+        const rows = ctx.table.childCount;
+        const cols = ctx.table.firstChild.childCount;
+        const cellPos = (rowIndex, colIndex) => {
+            const row = ctx.table.child(rowIndex);
+            let pos = ctx.tableStart;
+            for (let r = 0; r < rowIndex; r++) pos += ctx.table.child(r).nodeSize;
+            pos += 1;
+            for (let c = 0; c < Math.min(colIndex, row.childCount - 1); c++) pos += row.child(c).nodeSize;
+            return pos;
+        };
+        const lastCol = (rowIndex) => ctx.table.child(rowIndex).childCount - 1;
+        let anchorCell;
+        let headCell;
+        if (kind === "row") {
+            anchorCell = cellPos(index, 0);
+            headCell = cellPos(index, lastCol(index));
+        } else if (kind === "column") {
+            anchorCell = cellPos(0, index);
+            headCell = cellPos(rows - 1, index);
+        } else {
+            anchorCell = cellPos(0, 0);
+            headCell = cellPos(rows - 1, lastCol(rows - 1));
+        }
+        if (!rows || !cols) return;
+        editor.chain().focus().setCellSelection({ anchorCell, headCell }).run();
+    }
+
     return {
         context,
+        isSimple,
+        move,
+        selectCells,
         isHeaderRow,
         isHeaderColumn,
         run: {
@@ -232,6 +317,12 @@ export function setupTableHandles(editor, placeMenu, actions = createTableAction
 
     function cellAtCursor() {
         try {
+            // Whole cells selected: the cell the selection started in
+            const { $anchorCell } = editor.state.selection;
+            if ($anchorCell) {
+                const cell = editor.view.nodeDOM($anchorCell.pos);
+                if (cell && root.contains(cell)) return cell;
+            }
             const { node } = editor.view.domAtPos(editor.state.selection.from);
             const element = node.nodeType === Node.TEXT_NODE ? node.parentElement : node;
             const cell = element && element.closest ? element.closest("td, th") : null;
@@ -254,6 +345,7 @@ export function setupTableHandles(editor, placeMenu, actions = createTableAction
 
     function place() {
         frame = 0;
+        if (drag && drag.started) return; // the grips stay put while a row or column is dragged
         if (!editor.isEditable || !current || !current.isConnected) return hideAll();
 
         // The table's top-left corner is the top-left of its first cell. (The table element itself
@@ -373,13 +465,140 @@ export function setupTableHandles(editor, placeMenu, actions = createTableAction
             }),
         );
 
+        // Select the whole row, column or table: the cell toolbar shows above it
+        actions.selectCells(ctx, kind, kind === "column" ? ctx.colIndex : ctx.rowIndex);
+
         const box = handles[kind].getBoundingClientRect();
         placeMenu(menu, box.bottom + 4, box.left, "start", box.top - 4);
         if (!menu.matches(":popover-open")) menu.showPopover();
     }
 
     Object.entries(handles).forEach(([kind, handle]) => {
-        handle.addEventListener("click", () => openMenu(kind));
+        handle.addEventListener("click", () => {
+            // The end of a drag is not a click
+            if (dragJustEnded) {
+                dragJustEnded = false;
+                return;
+            }
+            openMenu(kind);
+        });
+    });
+
+    // ---- drag a row grip up or down, or a column grip left or right, to move it
+
+    const DRAG_START = 4; // pixels the pointer moves before a press becomes a drag
+    const dropLine = document.createElement("div");
+    dropLine.className = "table-drop-line";
+    dropLine.hidden = true;
+    const dragShadow = document.createElement("div");
+    dragShadow.className = "table-drag-shadow";
+    dragShadow.hidden = true;
+    document.body.append(dragShadow, dropLine);
+
+    let drag = null;
+    let dragJustEnded = false;
+
+    function startDrag(kind, event) {
+        if (event.button !== 0 || !current || !editor.isEditable) return;
+        drag = { kind, handle: handles[kind], x: event.clientX, y: event.clientY, cell: current, started: false };
+        drag.handle.setPointerCapture(event.pointerId);
+    }
+
+    // The edges of the rows (top to bottom) or columns (left to right), on screen
+    function edges(kind, table) {
+        if (kind === "row") return [...table.rows].map((row) => row.getBoundingClientRect()).map((box) => ({ start: box.top, end: box.bottom }));
+        const first = table.rows[0];
+        return first ? [...first.cells].map((cell) => cell.getBoundingClientRect()).map((box) => ({ start: box.left, end: box.right })) : [];
+    }
+
+    function beginDrag() {
+        const table = drag.cell.closest("table");
+        selectCell(drag.cell);
+        const ctx = actions.context();
+        if (!table || !ctx || !actions.isSimple(ctx.table)) {
+            drag = null;
+            return;
+        }
+        drag.started = true;
+        drag.table = table;
+        drag.from = drag.kind === "row" ? ctx.rowIndex : ctx.colIndex;
+        drag.to = null;
+        document.body.classList.add("table-dragging", `table-dragging-${drag.kind}`);
+        document.dispatchEvent(new Event("table-drag"));
+        hideAll();
+        drag.handle.hidden = false;
+    }
+
+    function moveDrag(event) {
+        const tableBox = drag.table.getBoundingClientRect();
+        const wrapper = drag.table.closest(".tableWrapper");
+        const visible = wrapper ? wrapper.getBoundingClientRect() : tableBox;
+        const left = Math.max(tableBox.left, visible.left);
+        const right = Math.min(tableBox.right, visible.right);
+        const parts = edges(drag.kind, drag.table);
+        const source = parts[drag.from];
+        if (!source) return;
+        const pointer = drag.kind === "row" ? event.clientY : event.clientX;
+        // The gap the pointer is closest to: before every part whose middle is below (or right of) it
+        let to = parts.findIndex((part) => pointer < (part.start + part.end) / 2);
+        if (to < 0) to = parts.length;
+        drag.to = to;
+        const edge = to < parts.length ? parts[to].start : parts[parts.length - 1].end;
+        const still = to === drag.from || to === drag.from + 1;
+
+        // A soft copy of the row or column follows the pointer; a line shows where it will go
+        if (drag.kind === "row") {
+            const height = source.end - source.start;
+            Object.assign(dragShadow.style, { left: `${left}px`, width: `${right - left}px`, top: `${pointer - height / 2}px`, height: `${height}px` });
+            Object.assign(dropLine.style, { left: `${left}px`, width: `${right - left}px`, top: `${edge - 1}px`, height: "2px" });
+        } else {
+            const width = source.end - source.start;
+            Object.assign(dragShadow.style, { top: `${tableBox.top}px`, height: `${tableBox.height}px`, left: `${pointer - width / 2}px`, width: `${width}px` });
+            Object.assign(dropLine.style, { top: `${tableBox.top}px`, height: `${tableBox.height}px`, left: `${edge - 1}px`, width: "2px" });
+        }
+        dragShadow.hidden = false;
+        dropLine.hidden = still;
+    }
+
+    function endDrag(event, cancel = false) {
+        const finished = drag;
+        drag = null;
+        dragShadow.hidden = true;
+        dropLine.hidden = true;
+        if (!finished) return;
+        if (finished.handle.hasPointerCapture(event.pointerId)) finished.handle.releasePointerCapture(event.pointerId);
+        if (!finished.started) return; // a plain click: the click handler opens the menu
+        dragJustEnded = true;
+        setTimeout(() => (dragJustEnded = false), 0);
+        document.body.classList.remove("table-dragging", "table-dragging-row", "table-dragging-column");
+        if (!cancel && finished.to !== null) {
+            const ctx = actions.context();
+            if (ctx) actions.move(ctx, finished.kind, finished.from, finished.to);
+        }
+        hovering = false;
+        setCurrent(cellAtCursor());
+        document.dispatchEvent(new Event("table-drag"));
+    }
+
+    ["row", "column"].forEach((kind) => {
+        const handle = handles[kind];
+        handle.addEventListener("pointerdown", (event) => startDrag(kind, event));
+        handle.addEventListener("pointermove", (event) => {
+            if (!drag || drag.handle !== handle) return;
+            if (!drag.started) {
+                if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < DRAG_START) return;
+                beginDrag();
+                if (!drag) return;
+            }
+            moveDrag(event);
+        });
+        handle.addEventListener("pointerup", (event) => endDrag(event));
+        handle.addEventListener("pointercancel", (event) => endDrag(event, true));
+    });
+
+    // Escape cancels a drag
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && drag && drag.started) endDrag(new PointerEvent("pointercancel"), true);
     });
 
     menu.addEventListener("toggle", (event) => {
@@ -428,4 +647,4 @@ function setupPrintFit(root) {
         });
         saved = [];
     });
-}
+}
