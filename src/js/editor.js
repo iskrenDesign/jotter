@@ -5,6 +5,7 @@ import { createTableActions, setupTableHandles } from "./table-handles.js";
 import { QuoteColor, setupQuoteColor } from "./quote-color.js";
 import { setupSlashMenu } from "./slash-menu.js";
 import { PageLink, setupPagePicker } from "./page-link.js";
+import { TableCellStyle, setupTableToolbar, toggleListInCells } from "./table-toolbar.js";
 
 // In the app, open links in the user's browser; in the browser, a new tab
 const openLink = window.__TAURI__?.opener?.openUrl ?? ((url) => window.open(url, "_blank"));
@@ -92,6 +93,7 @@ export const editor = new Editor({
             },
         }),
         TableKit.configure({ table: { resizable: true, handleWidth: 6, cellMinWidth: 60 } }),
+        TableCellStyle,
         VideoCard,
         PageLink,
     ],
@@ -200,9 +202,10 @@ const alignments = {
     right:  { run: () => align("right"),  active: () => isAligned("right") },
 };
 
+// With whole table cells selected, each cell gets its own list (a list cannot cross cells)
 const lists = {
-    bullet:  { run: () => editor.chain().focus().toggleBulletList().run(),  active: () => editor.isActive("bulletList") },
-    ordered: { run: () => editor.chain().focus().toggleOrderedList().run(), active: () => editor.isActive("orderedList") },
+    bullet:  { run: () => toggleListInCells(editor, "bulletList", "toggleBulletList") || editor.chain().focus().toggleBulletList().run(),  active: () => editor.isActive("bulletList") },
+    ordered: { run: () => toggleListInCells(editor, "orderedList", "toggleOrderedList") || editor.chain().focus().toggleOrderedList().run(), active: () => editor.isActive("orderedList") },
 };
 
 // A toolbar button that opens a menu of choices and shows the icon of the current choice.
@@ -460,6 +463,9 @@ function updateToolbar() {
 
 editor.on("transaction", updateToolbar);
 
+// Table cell toolbar: shows above selected table cells (after updateToolbar, which it reads from)
+setupTableToolbar(editor, placeMenu, { formats });
+
 // Video cards
 async function insertVideoCard(url, provider) {
     const info = await getVideoInfo(url, provider);
@@ -510,4 +516,4 @@ document.addEventListener("wheel", (event) => {
     if (!event.ctrlKey) return;
     event.preventDefault();
     zoomBy(event.deltaY < 0 ? 1 : -1);
-}, { passive: false });
+}, { passive: false });

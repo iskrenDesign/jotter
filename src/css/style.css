@@ -1766,19 +1766,25 @@ body.is-dragging-group * {
 
 /* Print: Chrome (and the app's WebView2) sometimes drops shared "collapsed" table borders
    on paper, mostly next to shaded header cells and merged cells. When printing, every cell
-   draws only its own right and bottom border, and the table draws the top and left edge,
-   so no two borders overlap and none can go missing. */
+   draws only its own right and bottom border, and the cells in the first row and column
+   also draw the top and left edge, so no two borders overlap and none can go missing.
+   (The cells draw the outside edge, not the table, so a border turned off with the
+   table cell toolbar stays off on paper too.) */
 @media print {
     .tiptap table {
         border-collapse: separate !important;
         border-spacing: 0;
-        border-top: 1px solid var(--color-border-default);
-        border-left: 1px solid var(--color-border-default);
     }
     .tiptap td,
     .tiptap th {
         position: static;
         border-width: 0 1px 1px 0;
+    }
+    .tiptap tr:first-child > :is(td, th) {
+        border-top-width: 1px;
+    }
+    .tiptap tr > :is(td, th):first-child {
+        border-left-width: 1px;
     }
     .tiptap .column-resize-handle,
     .tiptap .selectedCell::after {
@@ -2393,5 +2399,252 @@ body.is-dragging-group * {
     }
     .page-editor {
         margin-right: 0 !important;
+    }
+}
+
+/* ---------------------------------------------------------------- Table cell styles
+   Set with the table cell toolbar (js/table-toolbar.js). Saved on each cell as color names,
+   like quote colors, so every theme shows its own shade. */
+
+/* Cell fill: the same soft backgrounds as colored quotes */
+.tiptap :is(td, th)[data-fill="grey"] { background-color: var(--quote-grey-background); }
+.tiptap :is(td, th)[data-fill="brown"] { background-color: var(--quote-brown-background); }
+.tiptap :is(td, th)[data-fill="orange"] { background-color: var(--quote-orange-background); }
+.tiptap :is(td, th)[data-fill="yellow"] { background-color: var(--quote-yellow-background); }
+.tiptap :is(td, th)[data-fill="green"] { background-color: var(--quote-green-background); }
+.tiptap :is(td, th)[data-fill="blue"] { background-color: var(--quote-blue-background); }
+.tiptap :is(td, th)[data-fill="purple"] { background-color: var(--quote-purple-background); }
+.tiptap :is(td, th)[data-fill="pink"] { background-color: var(--quote-pink-background); }
+.tiptap :is(td, th)[data-fill="red"] { background-color: var(--quote-red-background); }
+
+/* Borders: "none" turns a border off; a color name colors it */
+.tiptap :is(td, th)[data-border-top="none"] { border-top-style: hidden; }
+.tiptap :is(td, th)[data-border-right="none"] { border-right-style: hidden; }
+.tiptap :is(td, th)[data-border-bottom="none"] { border-bottom-style: hidden; }
+.tiptap :is(td, th)[data-border-left="none"] { border-left-style: hidden; }
+.tiptap :is(td, th)[data-border-top="grey"] { border-top-color: var(--quote-grey); }
+.tiptap :is(td, th)[data-border-right="grey"] { border-right-color: var(--quote-grey); }
+.tiptap :is(td, th)[data-border-bottom="grey"] { border-bottom-color: var(--quote-grey); }
+.tiptap :is(td, th)[data-border-left="grey"] { border-left-color: var(--quote-grey); }
+.tiptap :is(td, th)[data-border-top="brown"] { border-top-color: var(--quote-brown); }
+.tiptap :is(td, th)[data-border-right="brown"] { border-right-color: var(--quote-brown); }
+.tiptap :is(td, th)[data-border-bottom="brown"] { border-bottom-color: var(--quote-brown); }
+.tiptap :is(td, th)[data-border-left="brown"] { border-left-color: var(--quote-brown); }
+.tiptap :is(td, th)[data-border-top="orange"] { border-top-color: var(--quote-orange); }
+.tiptap :is(td, th)[data-border-right="orange"] { border-right-color: var(--quote-orange); }
+.tiptap :is(td, th)[data-border-bottom="orange"] { border-bottom-color: var(--quote-orange); }
+.tiptap :is(td, th)[data-border-left="orange"] { border-left-color: var(--quote-orange); }
+.tiptap :is(td, th)[data-border-top="yellow"] { border-top-color: var(--quote-yellow); }
+.tiptap :is(td, th)[data-border-right="yellow"] { border-right-color: var(--quote-yellow); }
+.tiptap :is(td, th)[data-border-bottom="yellow"] { border-bottom-color: var(--quote-yellow); }
+.tiptap :is(td, th)[data-border-left="yellow"] { border-left-color: var(--quote-yellow); }
+.tiptap :is(td, th)[data-border-top="green"] { border-top-color: var(--quote-green); }
+.tiptap :is(td, th)[data-border-right="green"] { border-right-color: var(--quote-green); }
+.tiptap :is(td, th)[data-border-bottom="green"] { border-bottom-color: var(--quote-green); }
+.tiptap :is(td, th)[data-border-left="green"] { border-left-color: var(--quote-green); }
+.tiptap :is(td, th)[data-border-top="blue"] { border-top-color: var(--quote-blue); }
+.tiptap :is(td, th)[data-border-right="blue"] { border-right-color: var(--quote-blue); }
+.tiptap :is(td, th)[data-border-bottom="blue"] { border-bottom-color: var(--quote-blue); }
+.tiptap :is(td, th)[data-border-left="blue"] { border-left-color: var(--quote-blue); }
+.tiptap :is(td, th)[data-border-top="purple"] { border-top-color: var(--quote-purple); }
+.tiptap :is(td, th)[data-border-right="purple"] { border-right-color: var(--quote-purple); }
+.tiptap :is(td, th)[data-border-bottom="purple"] { border-bottom-color: var(--quote-purple); }
+.tiptap :is(td, th)[data-border-left="purple"] { border-left-color: var(--quote-purple); }
+.tiptap :is(td, th)[data-border-top="pink"] { border-top-color: var(--quote-pink); }
+.tiptap :is(td, th)[data-border-right="pink"] { border-right-color: var(--quote-pink); }
+.tiptap :is(td, th)[data-border-bottom="pink"] { border-bottom-color: var(--quote-pink); }
+.tiptap :is(td, th)[data-border-left="pink"] { border-left-color: var(--quote-pink); }
+.tiptap :is(td, th)[data-border-top="red"] { border-top-color: var(--quote-red); }
+.tiptap :is(td, th)[data-border-right="red"] { border-right-color: var(--quote-red); }
+.tiptap :is(td, th)[data-border-bottom="red"] { border-bottom-color: var(--quote-red); }
+.tiptap :is(td, th)[data-border-left="red"] { border-left-color: var(--quote-red); }
+
+/* Text position in the cell (top is the normal one) */
+.tiptap :is(td, th)[data-valign="middle"] { vertical-align: middle; }
+.tiptap :is(td, th)[data-valign="bottom"] { vertical-align: bottom; }
+
+/* Checklists in a table cell: no extra space around them, so the cell keeps its normal
+   height and the checkbox sits on the first line of the text, inside the cell's padding */
+.tiptap :is(td, th) ul[data-type="taskList"] {
+    margin: 0;
+    padding: 0;
+    li {
+        align-items: center;
+        margin: 0;
+    }
+    li + li {
+        margin-top: var(--space-4);
+    }
+    li > label {
+        align-items: center;
+        margin: 0;
+        padding: 0;
+    }
+    li > div > :last-child {
+        margin-bottom: 0;
+    }
+}
+
+/* ---------------------------------------------------------------- Table cell toolbar
+   Floats above the selected cells. It sits inside .app, so its buttons, groups and
+   dividers use the same styles as the toolbar at the top of the page. */
+.app .cell-toolbar {
+    position: fixed;
+    z-index: 101; /* above the table grips */
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    padding: var(--space-4);
+    background-color: var(--color-surface-default);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-8);
+    box-shadow: 0 8px 28px -6px #1319271F;
+    &[hidden] {
+        display: none;
+    }
+    .cell-toolbar-menu-button {
+        gap: var(--space-4);
+    }
+    .cell-toolbar-chevron {
+        transition: transform 0.15s;
+    }
+    .is-open {
+        background-color: var(--color-surface-hover);
+        .cell-toolbar-chevron {
+            transform: rotate(180deg);
+        }
+    }
+}
+
+/* Cell color and border menu */
+.cell-style-menu {
+    width: 20.5rem;
+    .cell-style-section {
+        display: flex;
+        flex-direction: column;
+        padding-bottom: var(--space-8);
+    }
+    .cell-style-section + .cell-style-section {
+        padding-top: var(--space-8);
+        border-top: 1px solid var(--color-border-default);
+    }
+    .cell-style-section:last-child {
+        padding-bottom: 0;
+    }
+    .cell-style-label {
+        font-size: var(--font-size-md);
+        line-height: 1rem;
+        color: var(--color-text-subtle);
+    }
+    .cell-style-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-8);
+        padding: var(--space-8) 0;
+    }
+    .cell-border-grid {
+        gap: 0;
+        padding: 0;
+    }
+}
+.cell-swatch {
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-4);
+    cursor: pointer;
+    &[data-group="fill"] {
+        background-color: var(--quote-background, var(--color-surface-card));
+    }
+    &[data-group="border-color"] {
+        border-color: transparent;
+        background-color: var(--quote-color, var(--color-text-disabled));
+    }
+    /* Default (no color): a thin line across */
+    &[data-value="default"] {
+        background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), var(--color-text-disabled) calc(50% - 0.5px), var(--color-text-disabled) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+    }
+    &[data-group="border-color"][data-value="default"] {
+        border-color: var(--color-text-disabled);
+        background-color: var(--color-surface-card);
+    }
+    &:hover {
+        outline: 2px solid var(--color-surface-hover);
+        outline-offset: 1px;
+    }
+    &[aria-checked="true"] {
+        outline: 2px solid var(--color-border-brand);
+        outline-offset: 1px;
+    }
+}
+.cell-border-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2.5rem;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-4);
+    background: none;
+    color: var(--color-icon-default);
+    cursor: pointer;
+    svg {
+        display: block;
+        width: 1rem;
+        height: 1rem;
+    }
+    &:hover {
+        background-color: var(--color-surface-hover);
+    }
+    &:disabled {
+        opacity: 0.4;
+        cursor: default;
+    }
+}
+.cell-valign-menu .menu-item[aria-checked="true"] {
+    background-color: var(--color-surface-hover);
+}
+
+/* ---------------------------------------------------------------- Moving rows and columns
+   Drag a row grip up or down, or a column grip left or right */
+.table-handle-row,
+.table-handle-column {
+    cursor: grab;
+    touch-action: none;
+}
+body.table-dragging,
+body.table-dragging * {
+    cursor: grabbing !important;
+    user-select: none;
+}
+.table-drag-shadow {
+    position: fixed;
+    z-index: 99;
+    background-color: color-mix(in srgb, var(--color-surface-brand) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-surface-brand) 40%, transparent);
+    border-radius: var(--radius-4);
+    pointer-events: none;
+}
+.table-drop-line {
+    position: fixed;
+    z-index: 100;
+    border-radius: 1px;
+    background-color: var(--color-surface-brand);
+    pointer-events: none;
+}
+.table-drag-shadow[hidden],
+.table-drop-line[hidden] {
+    display: none;
+}
+
+@media print {
+    .cell-toolbar,
+    .cell-style-menu,
+    .cell-valign-menu,
+    .table-drag-shadow,
+    .table-drop-line {
+        display: none !important;
     }
 }
