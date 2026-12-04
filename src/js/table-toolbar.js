@@ -404,8 +404,10 @@ export function setupTableToolbar(editor, placeMenu, { formats }) {
         // The other buttons open a menu below them (the menu itself opens with popovertarget)
         const menu = { style: styleMenu, align: alignMenu, list: listMenu, valign: valignMenu }[command];
         if (menu) {
+            // 8px from the toolbar's edge (not the button's), below it or above it when there is no room
             const box = button.getBoundingClientRect();
-            placeMenu(menu, box.bottom + 8, box.left, "start", box.top - 8);
+            const bar = toolbar.getBoundingClientRect();
+            placeMenu(menu, bar.bottom + 8, box.left, "start", bar.top - 8);
         }
     });
 

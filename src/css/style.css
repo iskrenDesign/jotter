@@ -18,34 +18,48 @@
     /* Background */
     --color-background-page: #FFFFFF;
     --color-background-page-subtle: #F0F0F0;
-    --color-background-overlay: #242528CC;
+    --color-background-scrim: #24252866;
     /* Surface */
     --color-surface-default: #F0F0F0;
-    --color-surface-card: #FFFFFF;
-    --color-surface-selected: #2425281A;
+    --color-surface-raised: #FFFFFF;
+    --color-surface-overlay: #FFFFFF;
+    --color-surface-disabled: #E0E0E0;
     --color-surface-brand: #4E61F6;
-    --color-surface-brand-hover: #3745AF;
-    --color-surface-hover: #2425281A;
-    --color-surface-disabled: #2425281A;
+    --color-surface-brand-hover: #4758E0;
     --color-surface-danger: #EE443F;
-    --color-surface-danger-hover: #A9302D;
-    --color-surface-th: #F0F0F0;
+    --color-surface-danger-hover: #D93E39;
+    --color-surface-on-brand: #FFFFFF;
+    --color-surface-th: #F0F0F0; /* code-only: table header, not in Figma */
+    /* State */
+    --color-state-hover: #2425280D;
+    --color-state-pressed: #2425281A;
+    --color-state-selected: #2425281A;
     /* Text */
     --color-text-primary: #1F1F1F;
     --color-text-subtle: #525252;
     --color-text-disabled: #A3A3A3;
-    --color-text-on-surface: #FFFFFF;
+    --color-text-on-brand: #FFFFFF;
+    --color-text-inverted: #242528;
     --color-text-error: #A9302D;
     --color-text-link: #4E61F6;
-    --color-text-inverted: #FFFFFF;
     /* Icons */
     --color-icon-default: #292929;
-    --color-icon-disabled: #a3a3a3;
+    --color-icon-disabled: #7A7A7A;
     --color-icon-on-surface: #FFFFFF;
     --color-icon-error: #832523;
+    --color-icon-success: #256533;
+    --color-icon-info: #006AB5;
     /* Border */
     --color-border-default: #CCCCCC;
+    --color-border-subtle: #2425281A;
     --color-border-brand: #4E61F6;
+    --color-border-focus: #4E61F6;
+    --color-border-danger: #EE443F;
+    /* Shadow (colors from Figma Shadow variables, offsets from the raised and overlay effect styles) */
+    --color-shadow-raised: #2425281A;
+    --color-shadow-overlay: #24252833;
+    --shadow-raised: 0 4px 12px 0 var(--color-shadow-raised), 0 1px 2px 0 var(--color-shadow-raised);
+    --shadow-overlay: 0 12px 32px -4px var(--color-shadow-overlay);
     /* Spacing */
     --space-4: clamp(0.25rem, 0.25rem + 0vw, 0.25rem);
     --space-8: clamp(0.5rem, 0.5rem + 0vw, 0.5rem);
@@ -74,28 +88,42 @@
 /* Dark theme: set by data-theme on <html> */
 :root[data-theme="dark"] {
     color-scheme: dark;
-    --color-background-page: #1f1f1f;
+    /* Background */
+    --color-background-page: #1F1F1F;
     --color-background-page-subtle: #292929;
+    --color-background-scrim: #24252899;
     /* Surface */
     --color-surface-default: #292929;
-    --color-surface-card: #1F1F1F;
-    --color-surface-selected: #FFFFFF1A;
-    --color-surface-hover: #FFFFFF1A;
-    --color-surface-disabled: #FFFFFF1A;
-    --color-surface-th: #474747;
+    --color-surface-raised: #1F1F1F;
+    --color-surface-overlay: #525252;
+    --color-surface-disabled: #474747;
+    --color-surface-brand-hover: #7181F8;
+    --color-surface-danger-hover: #F16965;
+    --color-surface-th: #474747; /* code-only: table header, not in Figma */
+    /* State */
+    --color-state-hover: #FFFFFF0D;
+    --color-state-pressed: #FFFFFF1A;
+    --color-state-selected: #FFFFFF1A;
     /* Text */
     --color-text-primary: #FAFAFA;
-    --color-text-subtle: #A3A3A3;
+    --color-text-subtle: #CCCCCC;
     --color-text-disabled: #7A7A7A;
-    --color-text-inverted: #242528;
+    --color-text-inverted: #FFFFFF;
     --color-text-error: #EE443F;
     --color-text-link: #8895F9;
     /* Icons */
-    --color-icon-default: #F0F0F0;
-    --color-icon-disabled: #474747;
+    --color-icon-default: #FFFFFF;
+    --color-icon-disabled: #7A7A7A;
     --color-icon-error: #EE443F;
+    --color-icon-success: #43B75D;
+    --color-icon-info: #0095FF;
     /* Border */
-    --color-border-default: #474747;
+    --color-border-default: #7A7A7A;
+    --color-border-subtle: #FFFFFF1A;
+    --color-border-focus: #7181F8;
+    /* Shadow */
+    --color-shadow-raised: #24252866;
+    --color-shadow-overlay: #24252899;
 }
 
 /* Body */
@@ -134,7 +162,7 @@ hr {
         color: var(--color-icon-default);
         cursor: pointer;
         &:hover {
-            background-color: var(--color-surface-hover);
+            background-color: var(--color-state-hover);
         }
     }
 
@@ -198,7 +226,7 @@ hr {
         color: var(--color-icon-default);
         cursor: pointer;
         &:hover {
-            background-color: var(--color-surface-hover);
+            background-color: var(--color-state-hover);
         }
         &[aria-pressed="true"] {
             background-color: var(--color-surface-brand);
@@ -272,7 +300,7 @@ hr {
         background: none;
         cursor: pointer;
         &:hover {
-            background-color: var(--color-surface-hover);
+            background-color: var(--color-state-hover);
         }
     }
     /* A folder with its own emoji: the emoji takes the place of the folder icon */
@@ -345,7 +373,7 @@ hr {
         cursor: pointer;
         &:hover,
         &[aria-current="page"] {
-            background-color: var(--color-surface-selected);
+            background-color: var(--color-state-selected);
         }
         &:hover .page-item-menu,
         &:focus-within .page-item-menu {
@@ -502,7 +530,7 @@ hr {
         &:hover,
         &[aria-pressed="true"] {
             color: var(--color-icon-default);
-            background-color: var(--color-surface-hover);
+            background-color: var(--color-state-hover);
         }
         &:disabled {
             opacity: 0.4;
@@ -640,10 +668,10 @@ hr {
     margin: 0;
     inset: auto;
     padding: var(--space-8);
-    background-color: var(--color-surface-card);
+    background-color: var(--color-surface-raised);
     border: 1px solid var(--color-border-default);
     border-radius: var(--radius-16);
-    box-shadow: 0 18px 88px -4px #13192724, 0 8px 28px -6px #1319271F;
+    box-shadow: var(--shadow-raised);
     /* A menu never grows past the window: in a very short window it scrolls */
     max-height: calc(100vh - 2rem);
     overflow-y: auto;
@@ -673,7 +701,7 @@ hr {
     text-align: left;
     cursor: pointer;
     &:hover {
-        background-color: var(--color-surface-hover);
+        background-color: var(--color-state-hover);
     }
     &:disabled {
         color: var(--color-text-disabled);
@@ -767,7 +795,7 @@ hr {
     line-height: 1;
     cursor: pointer;
     &:hover {
-        background-color: var(--color-surface-hover);
+        background-color: var(--color-state-hover);
     }
 }
 .icon-picker-tab {
@@ -780,7 +808,7 @@ hr {
         opacity: 1;
     }
     &[aria-pressed="true"] {
-        background-color: var(--color-surface-hover);
+        background-color: var(--color-state-hover);
     }
 }
 .icon-picker-grid {
@@ -834,7 +862,7 @@ hr {
     width: 16.25rem;
     .menu-item {
         &[aria-checked="true"] {
-            background-color: var(--color-surface-hover);
+            background-color: var(--color-state-hover);
         }
     }
 }
@@ -864,7 +892,7 @@ hr {
             background: none;
         }
         &[aria-selected="true"] {
-            background-color: var(--color-surface-hover);
+            background-color: var(--color-state-hover);
         }
     }
 }
@@ -889,7 +917,7 @@ hr {
 .slash-menu .slash-menu-cancel {
     border-top: 1px solid var(--color-border-default);
     &:hover {
-        background-color: var(--color-surface-hover);
+        background-color: var(--color-state-hover);
     }
 }
 
@@ -930,7 +958,7 @@ hr {
         text-underline-offset: 0.2em;
     }
     &:hover {
-        background-color: var(--color-surface-hover);
+        background-color: var(--color-state-hover);
     }
     &.ProseMirror-selectednode {
         outline: 2px solid var(--color-border-brand);
@@ -1008,7 +1036,7 @@ hr {
     color: var(--color-icon-default);
     cursor: pointer;
     &:hover {
-        background-color: var(--color-surface-hover);
+        background-color: var(--color-state-hover);
     }
 }
 
@@ -1021,9 +1049,9 @@ hr {
     border-radius: var(--radius-8);
     background-color: var(--color-surface-default);
     color: var(--color-text-primary);
-    box-shadow: 0 18px 88px -4px #13192724, 0 8px 28px -6px #1319271F;
+    box-shadow: var(--shadow-overlay);
     &::backdrop {
-        background-color: var(--color-background-overlay);
+        background-color: var(--color-background-scrim);
     }
 }
 .confirm-dialog-content {
@@ -1068,15 +1096,14 @@ hr {
     color: var(--color-text-primary);
     cursor: pointer;
     &:hover {
-        background-color: var(--color-surface-hover);
+        background-color: var(--color-state-hover);
     }
 }
 .dialog-button-danger {
     background-color: var(--color-surface-danger);
-    color: var(--color-text-on-surface);
+    color: var(--color-text-on-brand);
     &:hover {
-        background-color: var(--color-surface-danger);
-        filter: brightness(0.9);
+        background-color: var(--color-surface-danger-hover);
     }
 }
 
@@ -1103,12 +1130,12 @@ hr {
         right: -4px;
         padding: var(--space-4) var(--space-8);
         border-radius: var(--radius-16);
-        background-color: var(--color-surface-default);
+        background-color: var(--color-surface-raised);
         color: var(--color-text-primary);
         font-family: var(--font-body);
         font-size: var(--font-size-md);
         line-height: 1.25rem;
-        box-shadow: 0 8px 28px -6px #1319271F;
+        box-shadow: var(--shadow-raised);
         white-space: nowrap;
         pointer-events: none;
         animation: tooltip-float 1.6s ease-in-out infinite;
@@ -1120,7 +1147,7 @@ hr {
         right: 4px;
         width: 8px;
         height: 4px;
-        background-color: var(--color-surface-default);
+        background-color: var(--color-surface-raised);
         clip-path: polygon(50% 0, 100% 100%, 0 100%);
         animation: tooltip-float 1.6s ease-in-out infinite;
     }
@@ -1268,11 +1295,11 @@ hr {
     overflow: hidden;
     border: 1px solid var(--color-border-default);
     border-radius: var(--radius-12);
-    background-color: var(--color-surface-card);
+    background-color: var(--color-surface-raised);
     cursor: pointer;
     transition: background-color 0.15s ease;
     &:hover {
-        background-color: var(--color-surface-hover);
+        background-color: var(--color-state-hover);
     }
     &.ProseMirror-selectednode {
         outline: 2px solid var(--color-border-brand);
@@ -1443,7 +1470,7 @@ li[data-checked="true"] > div {
     color: var(--color-icon-default);
     cursor: pointer;
     &:hover {
-        background-color: var(--color-surface-hover);
+        background-color: var(--color-state-hover);
     }
     &[hidden] {
         display: none;
@@ -1479,7 +1506,7 @@ li[data-checked="true"] > div {
         bottom: 0;
         left: 0;
         z-index: 9999999;
-        box-shadow: 0 18px 88px -4px #13192724, 0 8px 28px -6px #1319271F;
+        box-shadow: var(--shadow-overlay);
     }
 }
 
@@ -1530,7 +1557,7 @@ li[data-checked="true"] > div {
     background-color: var(--color-background-page);
     border: 1px solid var(--color-border-default);
     border-radius: var(--radius-12);
-    box-shadow: 0 18px 88px -4px #13192724, 0 8px 28px -6px #1319271F;
+    box-shadow: var(--shadow-raised);
     transform: rotate(4deg);
 }
 
@@ -1620,7 +1647,7 @@ body.is-dragging-group * {
 
 .app .export-button {
     background-color: var(--color-surface-brand);
-    color: var(--color-text-on-surface);
+    color: var(--color-text-on-brand);
 }
 
 .app .export-button:hover {
@@ -1674,7 +1701,7 @@ body.is-dragging-group * {
 }
 
 .app .footer-menu-button:hover {
-    background-color: var(--color-surface-hover);
+    background-color: var(--color-state-hover);
 }
 
 .app .footer-menu-button.is-open {
@@ -1689,7 +1716,7 @@ body.is-dragging-group * {
 /* Update dialog */
 .dialog-button-primary {
     background-color: var(--color-surface-brand);
-    color: var(--color-text-on-surface);
+    color: var(--color-text-on-brand);
 }
 
 .dialog-button-primary:hover {
@@ -1703,11 +1730,11 @@ body.is-dragging-group * {
     border: none;
     border-radius: var(--radius-4);
     overflow: hidden;
-    background-color: var(--color-surface-hover);
+    background-color: var(--color-state-hover);
 }
 
 .update-progress::-webkit-progress-bar {
-    background-color: var(--color-surface-hover);
+    background-color: var(--color-state-hover);
 }
 
 .update-progress::-webkit-progress-value {
@@ -1933,7 +1960,7 @@ body.is-dragging-group * {
     color: inherit;
     cursor: pointer;
     &:hover {
-        background-color: var(--color-surface-hover);
+        background-color: var(--color-state-hover);
     }
 }
 
@@ -2117,14 +2144,14 @@ body.is-dragging-group * {
     padding: var(--space-4) var(--space-8);
     border: none;
     border-radius: var(--radius-16);
-    background-color: var(--color-surface-default);
+    background-color: var(--color-surface-raised);
     color: var(--color-text-primary);
     font-family: var(--font-body);
     font-size: var(--font-size-md);
     line-height: 1.25rem;
     white-space: nowrap;
     pointer-events: none;
-    box-shadow: 0 8px 28px -6px #1319271F;
+    box-shadow: var(--shadow-raised);
     &:popover-open {
         display: flex;
         align-items: center;
@@ -2209,8 +2236,8 @@ body.is-dragging-group * {
     box-sizing: border-box;
     border: 1px solid var(--color-border-default);
     border-radius: var(--radius-16);
-    background-color: var(--color-surface-card);
-    box-shadow: 0 18px 88px -4px #13192724, 0 8px 28px -6px #1319271F;
+    background-color: var(--color-surface-raised);
+    box-shadow: var(--shadow-raised);
     translate: 4px -50%;
     opacity: 0;
     visibility: hidden;
@@ -2267,7 +2294,7 @@ body.is-dragging-group * {
     cursor: pointer;
     &:hover {
         color: var(--color-text-primary);
-        background-color: var(--color-surface-hover);
+        background-color: var(--color-state-hover);
     }
     /* The section you are reading: a dot and the link colour */
     &[aria-current] {
@@ -2305,7 +2332,7 @@ body.is-dragging-group * {
     cursor: pointer;
     opacity: 0;
     &:hover {
-        background-color: var(--color-surface-hover);
+        background-color: var(--color-state-hover);
     }
     .page-outline-copied-icon,
     &.is-copied .page-outline-copy-icon {
@@ -2495,10 +2522,10 @@ body.is-dragging-group * {
     align-items: center;
     gap: var(--space-8);
     padding: var(--space-4);
-    background-color: var(--color-surface-card);
+    background-color: var(--color-surface-raised);
     border: 1px solid var(--color-border-default);
     border-radius: var(--radius-8);
-    box-shadow: 0 8px 28px -6px #1319271F;
+    box-shadow: var(--shadow-raised);
     &[hidden] {
         display: none;
     }
@@ -2509,7 +2536,7 @@ body.is-dragging-group * {
         transition: transform 0.15s;
     }
     .is-open {
-        background-color: var(--color-surface-hover);
+        background-color: var(--color-state-hover);
         .cell-toolbar-chevron {
             transform: rotate(180deg);
         }
@@ -2519,6 +2546,7 @@ body.is-dragging-group * {
 /* Cell color and border menu */
 .cell-style-menu {
     width: 20.5rem;
+    padding: var(--space-16);
     .cell-style-section {
         display: flex;
         flex-direction: column;
@@ -2555,7 +2583,7 @@ body.is-dragging-group * {
     border-radius: var(--radius-4);
     cursor: pointer;
     &[data-group="fill"] {
-        background-color: var(--quote-background, var(--color-surface-card));
+        background-color: var(--quote-background, var(--color-surface-raised));
     }
     &[data-group="border-color"] {
         border-color: transparent;
@@ -2567,10 +2595,10 @@ body.is-dragging-group * {
     }
     &[data-group="border-color"][data-value="default"] {
         border-color: var(--color-text-disabled);
-        background-color: var(--color-surface-card);
+        background-color: var(--color-surface-raised);
     }
     &:hover {
-        outline: 2px solid var(--color-surface-hover);
+        outline: 2px solid var(--color-state-hover);
         outline-offset: 1px;
     }
     &[aria-checked="true"] {
@@ -2596,7 +2624,7 @@ body.is-dragging-group * {
         height: 1rem;
     }
     &:hover {
-        background-color: var(--color-surface-hover);
+        background-color: var(--color-state-hover);
     }
     &:disabled {
         opacity: 0.4;
@@ -2604,7 +2632,7 @@ body.is-dragging-group * {
     }
 }
 .cell-valign-menu .menu-item[aria-checked="true"] {
-    background-color: var(--color-surface-hover);
+    background-color: var(--color-state-hover);
 }
 
 /* ---------------------------------------------------------------- Moving rows and columns
