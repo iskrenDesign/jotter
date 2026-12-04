@@ -4,8 +4,6 @@ A lightweight, local note-taking app for Windows. Your notes stay on your comput
 
 <!-- Add a screenshot here: ![Jotter screenshot](docs/screenshot.png) -->
 
-> **Status:** early pre-release. Jotter is usable, but it is still changing quickly. Back up your `Documents\Jotter` folder if your notes are important.
-
 ## Features
 
 - **Folders and pages.** Organize notes into folders, and add as many pages as you need to each one.
