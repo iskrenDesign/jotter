@@ -728,6 +728,15 @@ document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") cancelExport();
 });
  
+// Support heart in the sidebar footer: opens Ko-fi in the system browser
+const supportButton = document.querySelector(".support-button");
+supportButton.addEventListener("click", () => {
+    const url = supportButton.dataset.url;
+    const opener = window.__TAURI__?.opener;
+    if (opener) opener.openUrl(url).catch((error) => console.error("Could not open Ko-fi:", error));
+    else window.open(url, "_blank", "noopener");
+});
+
 // Import a .jot file: its folders are added at the top, right below Pinned
 const importMenu = document.querySelector("#import-menu");
 const importMenuButton = document.querySelector(".footer-menu-button");

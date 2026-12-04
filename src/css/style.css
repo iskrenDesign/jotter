@@ -234,6 +234,28 @@ hr {
         }
     }
 
+    /* Support (Ko-fi) heart: sits at the left of the footer, turns brand blue on hover */
+    .support-button {
+        display: flex;
+        margin-right: auto;
+        padding: var(--space-8);
+        border: none;
+        border-radius: var(--radius-4);
+        background: none;
+        color: var(--color-icon-default);
+        cursor: pointer;
+        svg {
+            transition: fill 0.15s, color 0.15s;
+        }
+        &:hover {
+            background-color: var(--color-state-hover);
+            color: var(--color-text-link);
+            svg {
+                fill: currentColor;
+            }
+        }
+    }
+
     /* Sidebar collapse and expand */
     .sidebar-expand {
         display: none;
@@ -1998,6 +2020,7 @@ body.is-dragging-group * {
     /* Hover: an outline, because the hover background is removed */
     .app .icon-button:hover,
     .app .theme-button:hover,
+    .app .support-button:hover,
     .app .toolbar-button:hover,
     .app .footer-menu-button:hover,
     .app .page-item:hover,
