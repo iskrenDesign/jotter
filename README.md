@@ -1,4 +1,4 @@
-# jotter
+# Jotter
 
 A lightweight, local note-taking app for Windows. Your notes stay on your computer, in plain files you own. No account, no cloud, no internet connection needed.
 
