@@ -6,6 +6,7 @@ import { QuoteColor, setupQuoteColor } from "./quote-color.js";
 import { setupSlashMenu } from "./slash-menu.js";
 import { PageLink, setupPagePicker } from "./page-link.js";
 import { TableCellStyle, setupTableToolbar, toggleListInCells } from "./table-toolbar.js";
+import { Tag, setupTags } from "./tag.js";
 
 // In the app, open links in the user's browser; in the browser, a new tab
 const openLink = window.__TAURI__?.opener?.openUrl ?? ((url) => window.open(url, "_blank"));
@@ -94,6 +95,7 @@ export const editor = new Editor({
         }),
         TableKit.configure({ table: { resizable: true, handleWidth: 6, cellMinWidth: 60 } }),
         TableCellStyle,
+        Tag,
         VideoCard,
         PageLink,
     ],
@@ -259,6 +261,9 @@ setupTableHandles(editor, placeMenu, tableActions);
 
 // Quote line color: a small button next to a quote
 setupQuoteColor(editor, placeMenu);
+
+// Tags (pills): short labels with a soft colored background, like a status in a table
+setupTags(editor, placeMenu);
 
 // Text style menu
 const textStyleMenu = document.querySelector("#text-style-menu");

@@ -38,6 +38,12 @@ const QUOTE_COLORS = {
     blue: "337EA9", purple: "9065B0", pink: "C14C8A", red: "D44C47",
 };
 
+// Tag backgrounds, the same as the light theme in style.css
+const TAG_FILLS = {
+    grey: "F0F0F0", brown: "F8F4F2", orange: "FEF5EC", yellow: "FFF7E6", green: "ECF8EF",
+    blue: "EDEFFE", purple: "F5F2F8", pink: "FAF0F5", red: "FDECEC",
+};
+
 function toHex(color) {
     if (!color) return null;
     const rgb = color.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
@@ -91,6 +97,7 @@ function runProps(format) {
     if (size) props += `<w:sz w:val="${size}"/><w:szCs w:val="${size}"/>`;
     if (format.highlight) props += `<w:highlight w:val="${format.highlight}"/>`;
     if (format.underline || format.link) props += '<w:u w:val="single"/>';
+    if (format.tag) props += `<w:shd w:val="clear" w:color="auto" w:fill="${format.tag}"/>`;
     if (format.vertAlign) props += `<w:vertAlign w:val="${format.vertAlign}"/>`;
     return props ? `<w:rPr>${props}</w:rPr>` : "";
 }
@@ -156,6 +163,7 @@ function inlineRuns(nodes, ctx, format) {
         if (tag === "S" || tag === "STRIKE" || tag === "DEL") next.strike = true;
         if (tag === "CODE") next.mono = true;
         if (tag === "MARK") next.highlight = "yellow";
+        if (node.hasAttribute("data-tag")) next.tag = TAG_FILLS[node.getAttribute("data-tag")] || TAG_FILLS.grey;
         if (tag === "SUP") next.vertAlign = "superscript";
         if (tag === "SUB") next.vertAlign = "subscript";
         applyStyle(node, next);
@@ -608,4 +616,4 @@ export async function saveDocxFile(bytes, fileName) {
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     return true;
-}
+}

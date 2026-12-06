@@ -6,6 +6,7 @@ import { QUOTE_COLORS } from "./quote-color.js";
 // - cell fill and border colors (the same colors as quotes), and which borders show
 // - bold, italic, underline, strikethrough, text alignment and lists
 // - text position in the cell: top, middle or bottom (only here, not in the top toolbar)
+// - tags: the text of each cell becomes a colored tag (js/tag.js)
 //
 // The styles are saved on each cell as names, like quote colors, so style.css can show
 // the right shade in light and in dark mode:
@@ -313,6 +314,7 @@ export function setupTableToolbar(editor, placeMenu, { formats }) {
     const valignMenu = document.querySelector("#cell-valign-menu");
     const alignMenu = document.querySelector("#align-menu");
     const listMenu = document.querySelector("#list-menu");
+    const tagMenu = document.querySelector("#tag-menu");
     if (!toolbar || !styleMenu || !valignMenu) return;
 
     const buttons = {};
@@ -402,7 +404,7 @@ export function setupTableToolbar(editor, placeMenu, { formats }) {
         if (formats[command]) return formats[command].run();
         if (command === "clear") return clearStyle();
         // The other buttons open a menu below them (the menu itself opens with popovertarget)
-        const menu = { style: styleMenu, align: alignMenu, list: listMenu, valign: valignMenu }[command];
+        const menu = { style: styleMenu, align: alignMenu, list: listMenu, valign: valignMenu, tag: tagMenu }[command];
         if (menu) {
             // 8px from the toolbar's edge (not the button's), below it or above it when there is no room
             const box = button.getBoundingClientRect();
@@ -412,7 +414,7 @@ export function setupTableToolbar(editor, placeMenu, { formats }) {
     });
 
     // The chevron of a menu button points up while its menu is open
-    [[styleMenu, "style"], [alignMenu, "align"], [listMenu, "list"], [valignMenu, "valign"]].forEach(([menu, command]) => {
+    [[styleMenu, "style"], [alignMenu, "align"], [listMenu, "list"], [valignMenu, "valign"], [tagMenu, "tag"]].forEach(([menu, command]) => {
         if (!menu) return;
         menu.addEventListener("toggle", (event) => {
             buttons[command]?.classList.toggle("is-open", event.newState === "open" && !toolbar.hidden);

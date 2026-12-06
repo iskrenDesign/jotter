@@ -1419,43 +1419,43 @@ li[data-checked="true"] > div {
 
 /* Quote line colors. Saved as a name on the quote, so each theme shows its own shade. */
 :root {
-    --quote-grey: #A3A3A3;
+    --quote-grey: #7A7A7A;
     --quote-grey-background: #F0F0F0;
-    --quote-brown: #9F6B53;
-    --quote-brown-background: #F8F4F2;
-    --quote-orange: #D9730D;
+    --quote-brown: #BA856F;
+    --quote-brown-background: #F5EEEB;
+    --quote-orange: #F2761D;
     --quote-orange-background: #FEF5EC;
-    --quote-yellow: #FFBB33;
+    --quote-yellow: #FFAA00;
     --quote-yellow-background: #FFF7E6;
-    --quote-green: #69C57D;
+    --quote-green: #43B75D;
     --quote-green-background: #ECF8EF;
-    --quote-blue: #7181F8;
+    --quote-blue: #4E61F6;
     --quote-blue-background: #EDEFFE;
-    --quote-purple: #9065B0;
-    --quote-purple-background: #F5F2F8;
-    --quote-pink: #C14C8A;
+    --quote-purple: #8E68B6;
+    --quote-purple-background: #F0E9F6;
+    --quote-pink: #D15796;
     --quote-pink-background: #FAF0F5;
-    --quote-red: #F16965;
+    --quote-red: #EE443F;
     --quote-red-background: #FDECEC;
 }
 :root[data-theme="dark"] {
-    --quote-grey: #525252;
+    --quote-grey: #7A7A7A;
     --quote-grey-background: #292929;
     --quote-brown: #BA856F;
-    --quote-brown-background: #271F1B;
-    --quote-orange: #C77D48;
-    --quote-orange-background: #2A2018;
-    --quote-yellow: #E89B00;
+    --quote-brown-background: #302621;
+    --quote-orange: #F2761D;
+    --quote-orange-background: #34281E;
+    --quote-yellow: #FFAA00;
     --quote-yellow-background: #3D2900;
-    --quote-green: #3DA755;
+    --quote-green: #43B75D;
     --quote-green-background: #163C1E;
-    --quote-blue: #4758E0;
-    --quote-blue-background: #14193E;
-    --quote-purple: #9D68D3;
-    --quote-purple-background: #21182A;
+    --quote-blue: #4E61F6;
+    --quote-blue-background: #161C45;
+    --quote-purple: #8E68B6;
+    --quote-purple-background: #291C36;
     --quote-pink: #D15796;
     --quote-pink-background: #2B1821;
-    --quote-red: #D93E39;
+    --quote-red: #EE443F;
     --quote-red-background: #411311;
 }
 [data-color="grey"]   { --quote-color: var(--quote-grey); --quote-background: var(--quote-grey-background); }
@@ -2690,9 +2690,47 @@ body.table-dragging * {
     display: none;
 }
 
+/* ---------------------------------------------------------------- Tags (pills)
+   Short labels with a soft background, like a project status in a table (js/tag.js).
+   Saved as a color name (data-tag="blue") and shown with the same backgrounds as colored
+   quotes, so every theme shows its own shade. */
+.tag {
+    padding: 0.125rem 0.375rem;
+    border-radius: var(--radius-4);
+    background-color: var(--quote-grey-background);
+    color: var(--color-text-primary);
+    /* A tag that wraps onto a second line keeps its rounded corners on both lines */
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+}
+.tag[data-tag="grey"]   { background-color: var(--quote-grey-background); }
+.tag[data-tag="brown"]  { background-color: var(--quote-brown-background); }
+.tag[data-tag="orange"] { background-color: var(--quote-orange-background); }
+.tag[data-tag="yellow"] { background-color: var(--quote-yellow-background); }
+.tag[data-tag="green"]  { background-color: var(--quote-green-background); }
+.tag[data-tag="blue"]   { background-color: var(--quote-blue-background); }
+.tag[data-tag="purple"] { background-color: var(--quote-purple-background); }
+.tag[data-tag="pink"]   { background-color: var(--quote-pink-background); }
+.tag[data-tag="red"]    { background-color: var(--quote-red-background); }
+.tag-menu {
+    width: 12rem;
+    .menu-item {
+        min-height: 2.5rem;
+        padding: var(--space-8) var(--space-12);
+    }
+}
+@media print {
+    /* Print the tag backgrounds too */
+    .tag {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
+
 @media print {
     .cell-toolbar,
     .cell-style-menu,
+    .tag-menu,
     .cell-valign-menu,
     .table-drag-shadow,
     .table-drop-line {
