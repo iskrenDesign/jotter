@@ -186,7 +186,7 @@ hr {
     .logo {
         color: var(--color-text-primary);
         display: block;
-        height: 2rem;
+        height: 1.5rem;
         width: auto;
     }
     .sidebar-pages {
