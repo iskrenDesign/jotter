@@ -1038,7 +1038,8 @@ appWindow?.onCloseRequested(async (event) => {
     await appWindow.destroy();
 });
  
-// Drag and drop: reorder groups (mouse, pen and touch use the same code)
+// Drag and drop: reorder groups, and reorder pages inside a folder or move them to another one
+// (mouse, pen and touch use the same code). The sidebar order is the saved order; page dates are only labels.
 const dropLine = document.createElement("div");
 dropLine.className = "drop-line";
 dropLine.hidden = true;
@@ -1073,7 +1074,8 @@ sidebarPages.addEventListener("pointerdown", (event) => {
     } else if (header) {
         item = header.closest(".page-group");
     }
-    if (!item || allGroups().length < 2) return;
+    if (!item) return;
+    if (item.matches(".page-group") && allGroups().length < 2) return; // one folder: nothing to reorder
  
     pending = {
         item,
@@ -1107,7 +1109,7 @@ function beginDrag() {
     document.getSelection().removeAllRanges();
     try { sidebarPages.setPointerCapture(id); } catch {}
  
-    drag = { item, kind, ghost, offsetX: x - rect.left, offsetY: y - rect.top, before: null, target: null };
+    drag = { item, kind, ghost, offsetX: x - rect.left, offsetY: y - rect.top, before: null, target: null, list: null };
 }
  
 function moveDrag(x, y) {
@@ -1137,21 +1139,49 @@ function moveDrag(x, y) {
         dropLine.hidden = false;
     } else {
         // The group under the pointer (the 8px margin covers the gap between groups)
-        const current = item.closest(".page-group");
-        drag.target = allGroups().find((group) => {
+        const group = allGroups().find((group) => {
             const rect = group.getBoundingClientRect();
             return y > rect.top - 8 && y < rect.bottom + 8;
         }) || null;
-        if (drag.target === current) drag.target = null;
- 
-        if (drag.target) {
-            const rect = drag.target.getBoundingClientRect();
+        drag.target = null;
+        drag.list = null;
+        drag.before = null;
+        dropLine.hidden = true;
+        dropBox.hidden = true;
+        if (!group) return;
+
+        // Pages a drop can land next to: shown, and not the one being dragged
+        const pages = [...group.querySelectorAll(".page-list > .page-item")]
+            .filter((page) => page !== item && !page.hidden);
+        const header = group.querySelector(".page-group-header").getBoundingClientRect();
+        const onHeader = y < header.bottom;
+
+        if (onHeader || group.classList.contains("page-group-collapsed") || !pages.length) {
+            // Over a folder's name, a closed folder or an empty one: add the page at the end of that folder
+            if (group === item.closest(".page-group")) return; // already in this folder
+            drag.target = group;
+            const rect = group.getBoundingClientRect();
             dropBox.style.top = rect.top - 4 + "px";
             dropBox.style.left = rect.left - 4 + "px";
             dropBox.style.width = rect.width + 8 + "px";
             dropBox.style.height = rect.height + 8 + "px";
+            dropBox.hidden = false;
+        } else {
+            // Between pages: above the middle of a page = drop before it, otherwise after the last one
+            drag.list = group.querySelector(".page-list");
+            drag.before = pages.find((page) => {
+                const rect = page.getBoundingClientRect();
+                return y < rect.top + rect.height / 2;
+            }) || null;
+            const list = drag.list.getBoundingClientRect();
+            const lineY = drag.before
+                ? drag.before.getBoundingClientRect().top
+                : pages.at(-1).getBoundingClientRect().bottom;
+            dropLine.style.top = lineY - 1 + "px";
+            dropLine.style.left = list.left + "px";
+            dropLine.style.width = list.width + "px";
+            dropLine.hidden = false;
         }
-        dropBox.hidden = !drag.target;
     }
 }
  
@@ -1162,7 +1192,7 @@ function endDrag(drop) {
     }
     if (!drag) return;
  
-    const { item, kind, ghost, before, target } = drag;
+    const { item, kind, ghost, before, target, list } = drag;
     if (drop && kind === "group") {
         if (before) before.before(item);
         else otherGroups(item).at(-1).after(item);
@@ -1171,6 +1201,12 @@ function endDrag(drop) {
         // Open a collapsed group so the moved page is visible
         if (target.classList.contains("page-group-collapsed")) target.querySelector(".page-group-toggle").click();
         target.querySelector(".page-list").append(item);
+    }
+    if (drop && kind === "page" && list) {
+        // Hidden pages (filtered out by search) are skipped, so drop right after the last shown page
+        const last = [...list.querySelectorAll(":scope > .page-item")].filter((page) => page !== item && !page.hidden).at(-1);
+        if (before) before.before(item);
+        else last.after(item);
     }
     ghost.remove();
     item.classList.remove("is-dragging");
