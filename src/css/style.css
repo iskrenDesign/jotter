@@ -1558,14 +1558,15 @@ li[data-checked="true"] > div {
 }
 
 
-/* Drag and drop: groups */
+/* Drag and drop: groups and pages */
 .app .page-group-header:not(:has([contenteditable="true"])),
 .app .page-item:not(:has([contenteditable="true"])) {
     user-select: none;
     -webkit-touch-callout: none;
 }
 
-.app .page-group.is-dragging {
+.app .page-group.is-dragging,
+.app .page-item.is-dragging {
     opacity: 0.4;
 }
 
