@@ -4,9 +4,26 @@
 const GRIP_VERTICAL = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg>';
 const GRIP_HORIZONTAL = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="9" r="1"/><circle cx="12" cy="9" r="1"/><circle cx="19" cy="9" r="1"/><circle cx="5" cy="15" r="1"/><circle cx="12" cy="15" r="1"/><circle cx="19" cy="15" r="1"/></svg>';
 
+import { isFitTable } from "./table-fit.js";
+
 const MIN_COLUMN_WIDTH = 60; // the same as cellMinWidth in editor.js
 
 // ---------------------------------------------------------------- actions on the document
+
+// Save a width (in pixels) on every cell of the table. A cell that spans several columns gets several widths.
+function writeColumnWidths(tr, table, tableStart, widths) {
+    table.forEach((row, rowOffset) => {
+        let column = 0;
+        row.forEach((cell, cellOffset) => {
+            const span = cell.attrs.colspan || 1;
+            const colwidth = widths.slice(column, column + span);
+            column += span;
+            if (colwidth.length === span) {
+                tr.setNodeMarkup(tableStart + rowOffset + 1 + cellOffset, null, { ...cell.attrs, colwidth });
+            }
+        });
+    });
+}
 
 export function createTableActions(editor) {
     const chain = () => editor.chain().focus();
@@ -117,19 +134,9 @@ export function createTableActions(editor) {
     }
 
     // Give every column a width (in pixels). A cell that spans several columns gets several widths.
-    function setColumnWidths(ctx, widths) {
-        chain().command(({ tr }) => {
-            ctx.table.forEach((row, rowOffset) => {
-                let column = 0;
-                row.forEach((cell, cellOffset) => {
-                    const span = cell.attrs.colspan || 1;
-                    const colwidth = widths.slice(column, column + span);
-                    column += span;
-                    if (colwidth.length === span) {
-                        tr.setNodeMarkup(ctx.tableStart + rowOffset + 1 + cellOffset, null, { ...cell.attrs, colwidth });
-                    }
-                });
-            });
+    function setColumnWidths(ctx, widths, chained = chain()) {
+        chained.command(({ tr }) => {
+            writeColumnWidths(tr, ctx.table, ctx.tableStart, widths);
             return true;
         }).run();
     }
@@ -238,7 +245,16 @@ export function createTableActions(editor) {
             duplicateTable,
             clearRow: (ctx) => clear(rowCells(ctx)),
             clearColumn: (ctx) => clear(columnCells(ctx)),
-            fitToWidth: (ctx, widths) => setColumnWidths(ctx, widths),
+            // Turn "Fit to width" on or off. The columns keep the widths they have on the page now.
+            toggleFit: (ctx, widths) => {
+                const fit = isFitTable(ctx.table) ? null : "width";
+                const next = chain().command(({ tr }) => {
+                    tr.setNodeMarkup(ctx.tablePos, null, { ...ctx.table.attrs, fit });
+                    return true;
+                });
+                if (widths) setColumnWidths(ctx, widths, next);
+                else next.run();
+            },
             // Insert a table that starts narrower than the page ("Fit to width" stretches it)
             insertTable: ({ rows, cols, columnWidth }) => {
                 chain().insertTable({ rows, cols, withHeaderRow: true }).run();
@@ -273,7 +289,7 @@ function menuItems(kind, ctx, actions, fit) {
         ];
     }
     return [
-        { label: "Fit to width", run: () => { const widths = fit(); if (widths) run.fitToWidth(ctx, widths); } },
+        { label: "Fit to width", on: isFitTable(ctx.table), run: () => run.toggleFit(ctx, fit()) },
         { label: "Header row", on: actions.isHeaderRow(ctx.table), run: () => run.toggleHeaderRow() },
         { label: "Header column", on: actions.isHeaderColumn(ctx.table), run: () => run.toggleHeaderColumn() },
         { label: "Duplicate table", run: () => run.duplicateTable(ctx) },
@@ -406,9 +422,8 @@ export function setupTableHandles(editor, placeMenu, actions = createTableAction
     // Column widths that fill the page width and keep the proportions the columns have now.
     // The widths are in the table's own pixels, which is what the editor stores (this stays
     // correct when the page is zoomed).
-    function fitWidths() {
-        if (!current) return null;
-        const table = current.closest("table");
+    function fitWidths(table = current?.closest("table")) {
+        if (!table) return null;
         const wrapper = table.closest(".tableWrapper");
         let available = wrapper ? wrapper.clientWidth : 0;
         if (!available) {
@@ -424,6 +439,37 @@ export function setupTableHandles(editor, placeMenu, actions = createTableAction
         if (!available || !total) return null;
         return widths.map((width) => Math.max(MIN_COLUMN_WIDTH, Math.floor((width / total) * available)));
     }
+
+    // Dragging a column border of a table that fits the page width. TipTap starts a drag from
+    // the saved pixel widths, and those can differ from what the page shows now (the window,
+    // sidebar or page width changed since). So when the mouse is on a column border, the widths
+    // the columns have on the page are saved first (without an Undo step), and the drag starts
+    // from where the border really is. (This can't wait for the click: saving redraws the cells.)
+    root.addEventListener("mousemove", (event) => {
+        if (event.buttons || !editor.isEditable || !root.classList.contains("resize-cursor")) return;
+        const table = event.target.closest?.("table");
+        const wrapper = table?.closest(".tableWrapper");
+        if (!wrapper) return;
+        let found = null;
+        editor.state.doc.descendants((node, pos) => {
+            if (found) return false;
+            if (node.type.name === "table" && editor.view.nodeDOM(pos) === wrapper) found = { node, pos };
+        });
+        if (!found || !isFitTable(found.node)) return;
+        const widths = fitWidths(table);
+        const saved = [];
+        found.node.firstChild.forEach((cell) => saved.push(...(cell.attrs.colwidth || Array(cell.attrs.colspan || 1).fill(0))));
+        if (!widths || widths.every((width, i) => Math.abs(width - saved[i]) <= 1)) return;
+
+        const tr = editor.state.tr;
+        writeColumnWidths(tr, found.node, found.pos + 1, widths);
+        tr.setMeta("addToHistory", false);
+        // Keep TipTap's resize handle on the same border (changing the cells would drop it)
+        const resizing = editor.state.plugins.find((plugin) => plugin.key.startsWith("tableColumnResizing"));
+        const handle = resizing?.getState(editor.state)?.activeHandle;
+        if (resizing && handle > -1) tr.setMeta(resizing, { setHandle: handle });
+        editor.view.dispatch(tr);
+    });
 
     // Put the cursor in the cell, so the commands work on its row or column
     function selectCell(cell) {
