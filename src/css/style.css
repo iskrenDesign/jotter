@@ -1255,7 +1255,7 @@ hr {
         font-weight: 500;
     }
     p {
-        margin: 0 0 var(--space-16);
+        margin: 0 0 var(--space-8);
         font-weight: 400;
     }
     blockquote {

@@ -7,6 +7,7 @@ import { setupSlashMenu } from "./slash-menu.js";
 import { PageLink, setupPagePicker } from "./page-link.js";
 import { TableCellStyle, setupTableToolbar, toggleListInCells } from "./table-toolbar.js";
 import { Tag, setupTags } from "./tag.js";
+import { TableFit, FluidTableView } from "./table-fit.js";
 
 // In the app, open links in the user's browser; in the browser, a new tab
 const openLink = window.__TAURI__?.opener?.openUrl ?? ((url) => window.open(url, "_blank"));
@@ -93,7 +94,8 @@ export const editor = new Editor({
                 alwaysPreserveAspectRatio: true,
             },
         }),
-        TableKit.configure({ table: { resizable: true, handleWidth: 6, cellMinWidth: 60 } }),
+        TableKit.configure({ table: { resizable: true, handleWidth: 6, cellMinWidth: 60, View: FluidTableView } }),
+        TableFit,
         TableCellStyle,
         Tag,
         VideoCard,
@@ -248,7 +250,7 @@ const listButton = document.querySelector('[data-command="list"]');
 // Table: the button inserts a table. Rows, columns and the table itself are edited with the grips next to them
 const tableButton = document.querySelector('[data-command="table"]');
 
-// A new table is narrower than the page. "Fit to width" in the table menu stretches it.
+// A new table is narrower than the page. "Fit to width" in the table menu makes it fill the page.
 const DEFAULT_COLUMN_WIDTH = 160;
 const tableActions = createTableActions(editor);
 
