@@ -79,6 +79,11 @@ function toHalfPoints(size) {
     return Math.max(2, Math.round(points * 2));
 }
  
+function indentOf(node) {
+    if (node.closest?.("li, td, th")) return 0; // lists and tables have their own spacing
+    return Math.max(0, Math.min(8, parseInt(node.getAttribute?.("data-indent"), 10) || 0));
+}
+
 function alignOf(node) {
     return ALIGN[node.getAttribute?.("data-align")] || ALIGN[node.style?.textAlign] || null;
 }
@@ -184,7 +189,7 @@ function inlineRuns(nodes, ctx, format) {
  
 // opts carries where we are: level (list depth), marker (bullet for the first paragraph),
 // quote (inside a quote), shade/tight (code lines) and format (base text formatting)
-function makeParagraph(content, opts, { style, jc, border } = {}) {
+function makeParagraph(content, opts, { style, jc, border, indent = 0 } = {}) {
     const marker = opts.marker;
     opts.marker = null;
  
@@ -214,6 +219,8 @@ function makeParagraph(content, opts, { style, jc, border } = {}) {
             left = 720;
         }
     }
+    // Tab key indenting: one step is half an inch, like Word's own Tab
+    left += indent * 720;
     if (left) pPr += `<w:ind w:left="${left}"${hanging ? ` w:hanging="${hanging}"` : ""}/>`;
     if (jc) pPr += `<w:jc w:val="${jc}"/>`;
  
@@ -279,9 +286,9 @@ function convertBlock(node, ctx, opts) {
     const tag = node.tagName;
     const format = opts.format || {};
  
-    if (tag === "P") return [makeParagraph(inlineRuns(node.childNodes, ctx, format), opts, { jc: alignOf(node) })];
+    if (tag === "P") return [makeParagraph(inlineRuns(node.childNodes, ctx, format), opts, { jc: alignOf(node), indent: indentOf(node) })];
     if (/^H[1-6]$/.test(tag)) {
-        return [makeParagraph(inlineRuns(node.childNodes, ctx, format), opts, { style: `Heading${tag[1]}`, jc: alignOf(node) })];
+        return [makeParagraph(inlineRuns(node.childNodes, ctx, format), opts, { style: `Heading${tag[1]}`, jc: alignOf(node), indent: indentOf(node) })];
     }
     if (tag === "UL" || tag === "OL") return convertList(node, ctx, opts);
     if (tag === "BLOCKQUOTE") {
@@ -616,4 +623,4 @@ export async function saveDocxFile(bytes, fileName) {
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     return true;
-}
+}

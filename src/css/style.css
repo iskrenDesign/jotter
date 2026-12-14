@@ -1239,6 +1239,7 @@ hr {
 
 /* TipTap */
 .tiptap {
+    --indent-step: 2rem;
     font-size: 1rem;
     h1 {
         font-size: 2rem;
@@ -1257,6 +1258,23 @@ hr {
     p {
         margin: 0 0 var(--space-8);
         font-weight: 400;
+    }
+    /* Tab key indenting (indent.js): each step moves the line 2rem to the right */
+    [data-indent] {
+        margin-left: calc(var(--indent-step) * var(--indent, 0));
+    }
+    [data-indent="1"] { --indent: 1; }
+    [data-indent="2"] { --indent: 2; }
+    [data-indent="3"] { --indent: 3; }
+    [data-indent="4"] { --indent: 4; }
+    [data-indent="5"] { --indent: 5; }
+    [data-indent="6"] { --indent: 6; }
+    [data-indent="7"] { --indent: 7; }
+    [data-indent="8"] { --indent: 8; }
+    /* Lists and table cells have their own spacing, so a line that was indented
+       and then turned into a list item keeps the normal list indent */
+    :is(li, td, th) [data-indent] {
+        margin-left: 0;
     }
     blockquote {
         margin: var(--space-16) 0;
@@ -2533,6 +2551,16 @@ body.is-dragging-group * {
     }
     li > div > :last-child {
         margin-bottom: 0;
+    }
+    /* An item with sub-items (made with Tab): its checkbox stays on its own first line */
+    li:has(> div > ul) {
+        align-items: flex-start;
+        > label {
+            height: 1lh;
+        }
+    }
+    li > div > ul {
+        margin-top: var(--space-4);
     }
 }
 

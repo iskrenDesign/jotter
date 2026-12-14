@@ -8,6 +8,7 @@ import { PageLink, setupPagePicker } from "./page-link.js";
 import { TableCellStyle, setupTableToolbar, toggleListInCells } from "./table-toolbar.js";
 import { Tag, setupTags } from "./tag.js";
 import { TableFit, FluidTableView } from "./table-fit.js";
+import { Indent, IndentBackspace } from "./indent.js";
 
 // In the app, open links in the user's browser; in the browser, a new tab
 const openLink = window.__TAURI__?.opener?.openUrl ?? ((url) => window.open(url, "_blank"));
@@ -100,6 +101,8 @@ export const editor = new Editor({
         Tag,
         VideoCard,
         PageLink,
+        Indent,
+        IndentBackspace,
     ],
     // Created editable on purpose: TipTap only adds table column resizing to an editor that starts
     // editable. It is switched to read-only again right after it is created (see below).
