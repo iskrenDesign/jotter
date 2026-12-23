@@ -9,7 +9,10 @@ export function cleanFileName(name) {
     return cleaned || "Jotter export";
 }
 
-// folders: [{ name, icon, collapsed, pages: [{ id, title, date, pinned, fullWidth, content }] }]
+// folders: [{ name, icon, subfolder, collapsed, pages: [{ id, title, date, pinned, fullWidth, content }] }]
+// Folders are listed in sidebar order. "subfolder: true" means the folder sits inside the folder before it.
+// It is an extra field, so the file version stays 1: older Jotter versions open these files too and
+// show a subfolder as a normal folder.
 // Returns true when the file was saved, false when the person cancelled
 export async function saveJotFile(groups, fileName) {
     const text = JSON.stringify({
@@ -82,9 +85,10 @@ export function parseJotFile(raw) {
 
     const clean = (value, fallback, max) => (typeof value === "string" && value.trim() ? value.trim().slice(0, max) : fallback);
 
-    const groups = data.groups
+    const folders = data.groups
         .map((group) => ({
             name: clean(group?.name, "Imported folder", 100),
+            subfolder: group?.subfolder === true,
             // Only an emoji is kept as a folder icon; anything else falls back to the default icon
             icon: typeof group?.icon === "string" && /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(group.icon) ? group.icon.trim().slice(0, 32) : "",
             pages: (Array.isArray(group?.pages) ? group.pages : []).map((page) => ({
@@ -96,8 +100,20 @@ export function parseJotFile(raw) {
                 fullWidth: page?.fullWidth === true,
                 content: typeof page?.content === "string" ? page.content : "",
             })),
-        }))
-        .filter((group) => group.pages.length > 0);
+        }));
+
+    // A subfolder with no folder before it becomes a normal folder
+    if (folders[0]) folders[0].subfolder = false;
+
+    // Empty subfolders are left out. An empty folder is kept only when one of its subfolders has pages.
+    const groups = folders.filter((group, index) => {
+        if (group.pages.length > 0) return true;
+        if (group.subfolder) return false;
+        for (let next = index + 1; next < folders.length && folders[next].subfolder; next++) {
+            if (folders[next].pages.length > 0) return true;
+        }
+        return false;
+    });
 
     if (groups.length === 0) throw new Error("This file does not contain any pages.");
     return groups;

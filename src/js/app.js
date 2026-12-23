@@ -102,13 +102,58 @@ function createPage(pageList, title = "New page", date = formatToday(), id = cry
     return page;
 }
  
-function createGroup(name = "New folder", icon = "") {
+// A folder, or a subfolder when parent is given. Subfolders sit in their folder's .subfolder-list,
+// below the folder's own pages. Only one level: a subfolder never holds subfolders.
+function createGroup(name = "New folder", icon = "", parent = null) {
     const newGroup = groupTemplate.content.cloneNode(true);
     const group = newGroup.querySelector(".page-group");
     group.querySelector(".page-group-title").textContent = name;
     setGroupIcon(group, icon);
-    sidebarPages.append(newGroup);
+    if (parent) {
+        group.classList.add("subfolder");
+        parent.querySelector(":scope > .subfolder-list").append(newGroup);
+    } else {
+        sidebarPages.append(newGroup);
+    }
     return group;
+}
+
+function isSubfolder(group) {
+    return group.classList.contains("subfolder");
+}
+
+function parentOf(group) {
+    return isSubfolder(group) ? group.parentElement.closest(".page-group") : null;
+}
+
+function subfoldersOf(group) {
+    return [...group.querySelectorAll(":scope > .subfolder-list > .page-group")];
+}
+
+// A folder's own pages (not the pages in its subfolders)
+function ownPageList(group) {
+    return group.querySelector(":scope > .page-list");
+}
+
+function ownPages(group) {
+    return [...group.querySelectorAll(":scope > .page-list > .page-item")];
+}
+
+function groupName(group) {
+    return group.querySelector(":scope > .page-group-header .page-group-title").textContent;
+}
+
+// "Folder / Subfolder" for a subfolder, so two subfolders with the same name are not mixed up
+function folderPath(group) {
+    const parent = parentOf(group);
+    return parent ? `${groupName(parent)} / ${groupName(group)}` : groupName(group);
+}
+
+// Open a folder (and the folder around a subfolder) so what is inside can be seen
+function expandGroup(group) {
+    for (let item = group; item; item = parentOf(item)) {
+        if (item.classList.contains("page-group-collapsed")) item.querySelector(":scope > .page-group-header .page-group-toggle").click();
+    }
 }
 
 // Folder icon: an emoji chosen in the icon picker, or the default folder icon when there is none.
@@ -157,7 +202,7 @@ async function selectPage(page) {
 // The folder of the open page, shown before the page title in the header (read-only)
 function showFolderName() {
     const group = selectedPage?.closest(".page-group");
-    pageFolder.textContent = group ? group.querySelector(".page-group-title").textContent : "";
+    pageFolder.textContent = group ? folderPath(group) : "";
 }
 
 // Links to other pages (js/page-link.js) find pages by id here, and open them
@@ -170,7 +215,7 @@ function pageInfo(page) {
     return {
         id: page.dataset.id,
         title: page.querySelector(".page-item-title").textContent.trim() || "Untitled",
-        folder: page.closest(".page-group").querySelector(".page-group-title").textContent,
+        folder: folderPath(page.closest(".page-group")),
     };
 }
 
@@ -188,8 +233,7 @@ pageDirectory.open = async (id, headingId) => {
         scrollToHeading(editor, headingId);
         return;
     }
-    const group = page.closest(".page-group");
-    if (group.classList.contains("page-group-collapsed")) group.querySelector(".page-group-toggle").click();
+    expandGroup(page.closest(".page-group"));
     if (searchInput.value) {
         searchInput.value = "";
         searchInput.dispatchEvent(new Event("input"));
@@ -250,6 +294,20 @@ function renderPinned() {
     });
 }
  
+// The Pinned section folds up like a folder; Jotter remembers it
+const pinnedSection = document.querySelector(".pinned-section");
+const pinnedToggle = pinnedSection.querySelector(".pinned-toggle");
+
+function setPinnedCollapsed(collapsed) {
+    pinnedSection.classList.toggle("pinned-collapsed", collapsed);
+    pinnedToggle.setAttribute("aria-expanded", !collapsed);
+    pinnedToggle.setAttribute("aria-label", collapsed ? "Expand pinned pages" : "Collapse pinned pages");
+    if (collapsed) localStorage.setItem("jotter-pinned-collapsed", "true");
+    else localStorage.removeItem("jotter-pinned-collapsed");
+}
+
+setPinnedCollapsed(localStorage.getItem("jotter-pinned-collapsed") === "true");
+
 function togglePin(page) {
     if (!page) return;
     if (page.dataset.pinnedAt) delete page.dataset.pinnedAt;
@@ -274,7 +332,8 @@ headerPageMenu.addEventListener("click", () => {
  
 // New page at the top of a group
 function addPage(group) {
-    const pageList = group.querySelector(".page-list");
+    expandGroup(group);
+    const pageList = ownPageList(group);
     const page = createPage(pageList);
     pageList.prepend(page);
     selectPage(page);
@@ -305,6 +364,11 @@ document.addEventListener("click", (event) => {
         return;
     }
 
+    if (event.target.closest(".pinned-toggle")) {
+        setPinnedCollapsed(!pinnedSection.classList.contains("pinned-collapsed"));
+        return;
+    }
+
     const toggle = event.target.closest(".page-group-toggle");
     if (toggle) {
         const isExpanded = toggle.getAttribute("aria-expanded") === "true";
@@ -318,6 +382,8 @@ document.addEventListener("click", (event) => {
         const rect = groupMenuButton.getBoundingClientRect();
         placeMenu(groupMenu, rect.bottom + 4, rect.left, "start", rect.top - 4);
         activeGroup = groupMenuButton.closest(".page-group");
+        // One level only: a subfolder's menu has no "New subfolder"
+        addSubfolderButton.hidden = isSubfolder(activeGroup);
         return;
     }
  
@@ -367,8 +433,7 @@ renamePageButton.addEventListener("click", () => {
         return;
     }
  
-    const pageGroup = activePage.closest(".page-group");
-    if (pageGroup.classList.contains("page-group-collapsed")) pageGroup.querySelector(".page-group-toggle").click();
+    expandGroup(activePage.closest(".page-group"));
     startRename(activePage.querySelector(".page-item-title"));
 });
  
@@ -376,7 +441,7 @@ const renameGroupButton = groupMenu.querySelector('[data-action="rename-group"]'
  
 renameGroupButton.addEventListener("click", () => {
     groupMenu.hidePopover();
-    startRename(activeGroup.querySelector(".page-group-title"));
+    startRename(activeGroup.querySelector(":scope > .page-group-header .page-group-title"));
 });
  
 // Finish renaming: Enter or click elsewhere
@@ -423,21 +488,41 @@ addGroupButton.addEventListener("click", () => {
     startRename(group.querySelector(".page-group-title"));
 });
  
-// Delete folder/group
+// Add a subfolder at the end of the folder's subfolders
+const addSubfolderButton = groupMenu.querySelector('[data-action="add-subfolder"]');
+
+addSubfolderButton.addEventListener("click", () => {
+    groupMenu.hidePopover();
+    if (!activeGroup || isSubfolder(activeGroup)) return;
+    expandGroup(activeGroup);
+    const subfolder = createGroup("New subfolder", "", activeGroup);
+    subfolder.scrollIntoView({ block: "nearest" });
+    startRename(subfolder.querySelector(".page-group-title"));
+});
+
+// "1 page", "3 pages"
+function countOf(count, one, many) {
+    return `${count} ${count === 1 ? one : many}`;
+}
+
+// Delete folder/group. The warning says how much is inside, so nothing is deleted by surprise.
 const deleteGroupButton = groupMenu.querySelector('[data-action="delete-group"]');
  
 deleteGroupButton.addEventListener("click", async () => {
-    if (document.querySelectorAll(".page-group").length === 1) return;
-    groupMenu.hidePopover();
     const group = activeGroup;
-    const pages = group.querySelectorAll(".page-item");
+    if (!isSubfolder(group) && allGroups().length === 1) return; // the last folder stays
+    groupMenu.hidePopover();
+    const pages = group.querySelectorAll(".page-item"); // its own pages and the pages in its subfolders
+    const subfolders = subfoldersOf(group).length;
  
-    if (pages.length > 0) {
+    if (pages.length > 0 || subfolders > 0) {
+        const kind = isSubfolder(group) ? "subfolder" : "folder";
+        const inside = [subfolders && countOf(subfolders, "subfolder", "subfolders"), pages.length && countOf(pages.length, "page", "pages")].filter(Boolean);
         const confirmed = await confirmDialog({
-            title: "Delete this folder?",
-            message: "This will permanently delete the folder and all of its contents. This action cannot be undone!",
-            cancelLabel: "Keep folder",
-            confirmLabel: "Delete folder",
+            title: `Delete this ${kind}?`,
+            message: `"${groupName(group)}" has ${inside.join(" and ")} inside. Deleting it permanently deletes all of them. This action cannot be undone!`,
+            cancelLabel: `Keep ${kind}`,
+            confirmLabel: `Delete ${kind}`,
         });
         if (!confirmed) return;
     }
@@ -492,14 +577,20 @@ async function duplicatePage(page) {
     copy.scrollIntoView({ block: "nearest" });
 }
 
+// The copy sits right after the folder and holds copies of its pages and subfolders
 async function duplicateGroup(group) {
     if (!group) return;
     flushTypingSaves();
-    const copy = createGroup(`${group.querySelector(".page-group-title").textContent} (Copy)`, group.dataset.icon);
+    const copy = createGroup(`${groupName(group)} (Copy)`, group.dataset.icon, parentOf(group));
     group.after(copy);
-    const pageList = copy.querySelector(".page-list");
-    for (const page of group.querySelectorAll(".page-item")) {
-        await copyPage(page, pageList);
+    for (const page of ownPages(group)) {
+        await copyPage(page, ownPageList(copy));
+    }
+    for (const subfolder of subfoldersOf(group)) {
+        const subfolderCopy = createGroup(groupName(subfolder), subfolder.dataset.icon, copy);
+        for (const page of ownPages(subfolder)) {
+            await copyPage(page, ownPageList(subfolderCopy));
+        }
     }
     copy.scrollIntoView({ block: "nearest" });
 }
@@ -530,19 +621,37 @@ movePageButton.addEventListener("click", () => {
         placeMenu(moveMenu, itemRect.top, menuRect.left - 4, "end", itemRect.bottom);
     }
  
+    // Two sections, as in Figma: "Folder" and "Subfolder" (shown as "Folder / Subfolder")
     moveMenu.replaceChildren();
     const currentGroup = activePage.closest(".page-group");
+    const folders = allGroups().filter((group) => group !== currentGroup);
+    const subfolders = allGroups().flatMap(subfoldersOf).filter((group) => group !== currentGroup);
  
-    document.querySelectorAll(".page-group").forEach((group) => {
-        if (group === currentGroup) return;
-        const item = moveItemTemplate.content.cloneNode(true);
-        item.querySelector(".menu-item-label").textContent = group.querySelector(".page-group-title").textContent;
-        item.querySelector(".menu-item").addEventListener("click", () => {
-            group.querySelector(".page-list").append(activePage);
-            pageMenu.hidePopover();
+    function addSection(title, groups, labelOf) {
+        if (!groups.length) return;
+        if (moveMenu.childElementCount) {
+            const divider = document.createElement("div");
+            divider.className = "move-menu-divider";
+            moveMenu.append(divider);
+        }
+        const label = document.createElement("span");
+        label.className = "move-menu-label";
+        label.textContent = title;
+        moveMenu.append(label);
+        groups.forEach((group) => {
+            const item = moveItemTemplate.content.cloneNode(true);
+            item.querySelector(".menu-item-label").textContent = labelOf(group);
+            item.querySelector(".menu-item").addEventListener("click", () => {
+                ownPageList(group).append(activePage);
+                pageMenu.hidePopover();
+            });
+            moveMenu.append(item);
         });
-        moveMenu.append(item);
-    });
+    }
+ 
+    addSection("Folder", folders, groupName);
+    addSection("Subfolder", subfolders, folderPath);
+    moveMenu.scrollTop = 0;
 });
  
 // Search
@@ -570,6 +679,12 @@ function updateGroupBox(group) {
     const groupBox = group.querySelector(".page-group-header .select-box");
     groupBox.checked = boxes.length > 0 && ticked === boxes.length;
     groupBox.indeterminate = ticked > 0 && ticked < boxes.length;
+}
+ 
+// Ticking a folder ticks its subfolders too, so a folder and its subfolders are updated together
+function updateFolderBoxes(group) {
+    const folder = parentOf(group) || group;
+    [folder, ...subfoldersOf(folder)].forEach(updateGroupBox);
 }
  
 // "Select all" is ticked when every page is ticked, and half-ticked when only some are
@@ -600,12 +715,12 @@ sidebarPages.addEventListener("change", (event) => {
     if (!box) return;
     const group = box.closest(".page-group");
     if (box.closest(".page-group-header")) pageBoxes(group).forEach((pageBox) => (pageBox.checked = box.checked));
-    updateGroupBox(group);
+    updateFolderBoxes(group);
     updateExportButton();
     updateSelectAll();
 });
  
-// item is a page (ticks that page) or a folder (ticks all of its pages)
+// item is a page (ticks that page) or a folder (ticks all of its pages, subfolders included)
 function startExport(item) {
     document.querySelectorAll(".select-box").forEach((box) => {
         box.checked = false;
@@ -614,7 +729,7 @@ function startExport(item) {
     const group = item.closest(".page-group");
     if (item.matches(".page-group")) pageBoxes(group).forEach((box) => (box.checked = true));
     else item.querySelector(".select-box").checked = true;
-    updateGroupBox(group);
+    updateFolderBoxes(group);
     updateExportButton();
     updateSelectAll();
     app.classList.remove("sidebar-collapsed");
@@ -625,35 +740,55 @@ function cancelExport() {
     app.classList.remove("export-mode");
 }
  
+// The ticked pages of one folder (not of its subfolders), ready for the .jot file
+async function tickedPages(group) {
+    const pages = [];
+    for (const page of ownPages(group)) {
+        if (!page.querySelector(".select-box").checked) continue;
+        pages.push({
+            id: page.dataset.id, // lets links between the exported pages keep working after import
+            title: page.querySelector(".page-item-title").textContent,
+            date: page.querySelector(".page-item-date").textContent,
+            pinned: Boolean(page.dataset.pinnedAt),
+            fullWidth: page.dataset.fullWidth === "true" || undefined, // left out for compact pages
+            // The open page may have changes that are not saved yet
+            content: page === selectedPage ? editor.getHTML() : await loadPage(page.dataset.id),
+        });
+    }
+    return pages;
+}
+ 
+function folderData(group, pages) {
+    return {
+        name: groupName(group),
+        icon: group.dataset.icon || undefined,
+        // A subfolder belongs to the folder before it in the file. Older Jotter versions skip this
+        // and show the subfolder as a normal folder, so no page is lost.
+        subfolder: isSubfolder(group) || undefined,
+        collapsed: group.classList.contains("page-group-collapsed"),
+        pages,
+    };
+}
+ 
 async function exportSelection() {
     const groups = [];
-    for (const group of document.querySelectorAll(".page-group")) {
-        const pages = [];
-        for (const page of group.querySelectorAll(".page-item")) {
-            if (!page.querySelector(".select-box").checked) continue;
-            pages.push({
-                id: page.dataset.id, // lets links between the exported pages keep working after import
-                title: page.querySelector(".page-item-title").textContent,
-                date: page.querySelector(".page-item-date").textContent,
-                pinned: Boolean(page.dataset.pinnedAt),
-                fullWidth: page.dataset.fullWidth === "true" || undefined, // left out for compact pages
-                // The open page may have changes that are not saved yet
-                content: page === selectedPage ? editor.getHTML() : await loadPage(page.dataset.id),
-            });
+    for (const folder of allGroups()) {
+        const pages = await tickedPages(folder);
+        const subfolders = [];
+        for (const subfolder of subfoldersOf(folder)) {
+            const subfolderPages = await tickedPages(subfolder);
+            if (subfolderPages.length > 0) subfolders.push(folderData(subfolder, subfolderPages));
         }
-        if (pages.length > 0) {
-            groups.push({
-                name: group.querySelector(".page-group-title").textContent,
-                icon: group.dataset.icon || undefined,
-                collapsed: group.classList.contains("page-group-collapsed"),
-                pages,
-            });
-        }
+        // A folder is kept (even with no ticked pages of its own) when one of its subfolders has ticked pages
+        if (pages.length > 0 || subfolders.length > 0) groups.push(folderData(folder, pages), ...subfolders);
     }
     if (groups.length === 0) return;
  
     let fileName = "Jotter export";
-    if (groups.length === 1) fileName = groups[0].pages.length === 1 ? groups[0].pages[0].title : groups[0].name;
+    const withPages = groups.filter((group) => group.pages.length > 0);
+    const folders = groups.filter((group) => !group.subfolder);
+    if (withPages.length === 1) fileName = withPages[0].pages.length === 1 ? withPages[0].pages[0].title : withPages[0].name;
+    else if (folders.length === 1) fileName = folders[0].name;
  
     try {
         if (await saveJotFile(groups, fileName)) cancelExport();
@@ -775,15 +910,22 @@ async function importJot() {
         if (pageData.id) newIds.set(pageData.id, pageData.newId);
     }));
     let anchor = document.querySelector(".pinned-section");
+    let folder = null; // the last folder added: subfolders go inside it
     let firstPage = null;
     let pinOrder = 0;
     for (const groupData of groups) {
-        const group = createGroup(groupData.name, groupData.icon);
-        anchor.after(group);
-        anchor = group;
+        let group;
+        if (groupData.subfolder && folder) {
+            group = createGroup(groupData.name, groupData.icon, folder);
+        } else {
+            group = createGroup(groupData.name, groupData.icon);
+            anchor.after(group);
+            anchor = group;
+            folder = group;
+        }
         for (const pageData of groupData.pages) {
             const id = pageData.newId;
-            const page = createPage(group.querySelector(".page-list"), pageData.title, pageData.date || undefined, id);
+            const page = createPage(ownPageList(group), pageData.title, pageData.date || undefined, id);
             await savePage(id, remapPageLinks(pageData.content, newIds));
             if (pageData.pinned) page.dataset.pinnedAt = Date.now() + pinOrder++;
             if (pageData.fullWidth) page.dataset.fullWidth = "true";
@@ -888,7 +1030,7 @@ function saveData() {
     const data = [];
     document.querySelectorAll(".page-group").forEach((group) => {
         const pages = [];
-        group.querySelectorAll(".page-item").forEach((page) => {
+        ownPages(group).forEach((page) => {
             pages.push({
                 id: page.dataset.id,
                 title: page.querySelector(".page-item-title").textContent,
@@ -898,8 +1040,10 @@ function saveData() {
             });
         });
         data.push({
-            name: group.querySelector(".page-group-title").textContent,
+            name: groupName(group),
             icon: group.dataset.icon || undefined, // left out of the file when the folder uses the default icon
+            // Folders are saved in sidebar order; a subfolder belongs to the folder before it
+            subfolder: isSubfolder(group) || undefined,
             collapsed: group.classList.contains("page-group-collapsed"),
             pages: pages,
         });
@@ -910,14 +1054,17 @@ function saveData() {
 async function loadData() {
     const saved = await loadIndex();
     if (saved) {
+        let folder = null; // the last folder: subfolders go inside it
         saved.forEach((groupData) => {
-            const group = createGroup(groupData.name, typeof groupData.icon === "string" ? groupData.icon : "");
+            const inside = groupData.subfolder === true && folder;
+            const group = createGroup(groupData.name, typeof groupData.icon === "string" ? groupData.icon : "", inside ? folder : null);
+            if (!inside) folder = group;
             if (groupData.collapsed) {
                 group.classList.add("page-group-collapsed");
                 group.querySelector(".page-group-toggle").setAttribute("aria-expanded", "false");
             }
             groupData.pages.forEach((pageData) => {
-                const page = createPage(group.querySelector(".page-list"), pageData.title, pageData.date, pageData.id);
+                const page = createPage(ownPageList(group), pageData.title, pageData.date, pageData.id);
                 if (pageData.pinnedAt) page.dataset.pinnedAt = pageData.pinnedAt;
                 if (pageData.fullWidth === true) page.dataset.fullWidth = "true";
             });
@@ -1038,7 +1185,8 @@ appWindow?.onCloseRequested(async (event) => {
     await appWindow.destroy();
 });
  
-// Drag and drop: reorder groups, and reorder pages inside a folder or move them to another one
+// Drag and drop: reorder folders, nest a folder inside another one (or take a subfolder out),
+// and reorder pages inside a folder or move them to another one
 // (mouse, pen and touch use the same code). The sidebar order is the saved order; page dates are only labels.
 const dropLine = document.createElement("div");
 dropLine.className = "drop-line";
@@ -1075,7 +1223,7 @@ sidebarPages.addEventListener("pointerdown", (event) => {
         item = header.closest(".page-group");
     }
     if (!item) return;
-    if (item.matches(".page-group") && allGroups().length < 2) return; // one folder: nothing to reorder
+    if (item.matches(".page-group") && sidebarPages.querySelectorAll(".page-group").length < 2) return; // one folder: nothing to reorder
  
     pending = {
         item,
@@ -1109,9 +1257,97 @@ function beginDrag() {
     document.getSelection().removeAllRanges();
     try { sidebarPages.setPointerCapture(id); } catch {}
  
-    drag = { item, kind, ghost, offsetX: x - rect.left, offsetY: y - rect.top, before: null, target: null, list: null };
+    drag = { item, kind, ghost, offsetX: x - rect.left, offsetY: y - rect.top, before: null, target: null, list: null, place: null };
 }
  
+function showDropLine(y, left, width) {
+    dropLine.style.top = y - 1 + "px";
+    dropLine.style.left = left + "px";
+    dropLine.style.width = width + "px";
+    dropLine.hidden = false;
+}
+
+function showDropBox(rect) {
+    dropBox.style.top = rect.top - 4 + "px";
+    dropBox.style.left = rect.left - 4 + "px";
+    dropBox.style.width = rect.width + 8 + "px";
+    dropBox.style.height = rect.height + 8 + "px";
+    dropBox.hidden = false;
+}
+
+function headerRect(group) {
+    return group.querySelector(":scope > .page-group-header").getBoundingClientRect();
+}
+
+// A folder's name and its own pages, without its subfolders
+function ownArea(group) {
+    const header = headerRect(group);
+    const list = ownPageList(group).getBoundingClientRect();
+    const bottom = list.height ? list.bottom : header.bottom; // a closed folder hides its pages
+    return { top: header.top, left: header.left, width: header.width, height: bottom - header.top };
+}
+
+// Dragging a folder or a subfolder. Where it lands (drag.place):
+// "inside": over the lower part of a folder's name, it becomes that folder's last subfolder
+// "subfolder": between the subfolders of an open folder
+// "folder": between folders, at the top level (a subfolder dragged here stops being a subfolder)
+// A folder that has subfolders cannot go inside another one: only one level of nesting.
+function moveGroupDrag(item, y, area) {
+    drag.place = null;
+    drag.before = null;
+    drag.target = null;
+    dropLine.hidden = true;
+    dropBox.hidden = true;
+
+    const folders = otherGroups(item);
+    if (!folders.length) return;
+    const canNest = subfoldersOf(item).length === 0;
+
+    if (canNest) {
+        const over = folders.find((group) => {
+            const header = headerRect(group);
+            return y >= header.top + header.height * 0.3 && y < header.bottom;
+        });
+        if (over) {
+            if (over === parentOf(item)) return; // already inside it
+            drag.place = "inside";
+            drag.target = over;
+            showDropBox(headerRect(over));
+            return;
+        }
+
+        for (const folder of folders) {
+            if (folder.classList.contains("page-group-collapsed")) continue;
+            const subfolders = subfoldersOf(folder).filter((group) => group !== item);
+            if (!subfolders.length) continue;
+            const first = subfolders[0].getBoundingClientRect();
+            const last = subfolders.at(-1).getBoundingClientRect();
+            if (y < first.top - 8 || y > last.bottom + 4) continue;
+            drag.place = "subfolder";
+            drag.target = folder;
+            drag.before = subfolders.find((group) => {
+                const header = headerRect(group);
+                return y < header.top + header.height / 2;
+            }) || null;
+            const left = headerRect(subfolders[0]).left;
+            const lineY = drag.before ? drag.before.getBoundingClientRect().top : last.bottom;
+            showDropLine(lineY, left, area.right - 8 - left);
+            return;
+        }
+    }
+
+    // Between folders: above the top part of a folder's name = drop before it, otherwise after the last one
+    drag.place = "folder";
+    drag.before = folders.find((group) => {
+        const header = headerRect(group);
+        return y < header.top + header.height * (canNest ? 0.3 : 0.5);
+    }) || null;
+    const lineY = drag.before
+        ? drag.before.getBoundingClientRect().top - 8
+        : folders.at(-1).getBoundingClientRect().bottom + 8;
+    showDropLine(lineY, area.left + 8, area.width - 16);
+}
+
 function moveDrag(x, y) {
     const { item, kind, ghost, offsetX, offsetY } = drag;
     ghost.style.left = x - offsetX + "px";
@@ -1123,23 +1359,16 @@ function moveDrag(x, y) {
     if (y > area.bottom - 40) sidebarPages.scrollTop += 12;
  
     if (kind === "group") {
-        // Above the middle of a group's header = drop before it, otherwise after it
-        const others = otherGroups(item);
-        drag.before = others.find((group) => {
-            const header = group.querySelector(".page-group-header").getBoundingClientRect();
-            return y < header.top + header.height / 2;
-        }) || null;
- 
-        const lineY = drag.before
-            ? drag.before.getBoundingClientRect().top - 8
-            : others.at(-1).getBoundingClientRect().bottom + 8;
-        dropLine.style.top = lineY - 1 + "px";
-        dropLine.style.left = area.left + 8 + "px";
-        dropLine.style.width = area.width - 16 + "px";
-        dropLine.hidden = false;
+        moveGroupDrag(item, y, area);
     } else {
-        // The group under the pointer (the 8px margin covers the gap between groups)
-        const group = allGroups().find((group) => {
+        // The folder under the pointer: a subfolder first, then a folder
+        // (the 8px margin covers the gap between folders)
+        const subfolder = [...sidebarPages.querySelectorAll(".subfolder")].find((group) => {
+            if (!group.getClientRects().length) return false; // inside a closed folder
+            const rect = group.getBoundingClientRect();
+            return y > rect.top && y < rect.bottom;
+        });
+        const group = subfolder || allGroups().find((group) => {
             const rect = group.getBoundingClientRect();
             return y > rect.top - 8 && y < rect.bottom + 8;
         }) || null;
@@ -1151,24 +1380,18 @@ function moveDrag(x, y) {
         if (!group) return;
 
         // Pages a drop can land next to: shown, and not the one being dragged
-        const pages = [...group.querySelectorAll(".page-list > .page-item")]
-            .filter((page) => page !== item && !page.hidden);
-        const header = group.querySelector(".page-group-header").getBoundingClientRect();
+        const pages = ownPages(group).filter((page) => page !== item && !page.hidden);
+        const header = group.querySelector(":scope > .page-group-header").getBoundingClientRect();
         const onHeader = y < header.bottom;
 
         if (onHeader || group.classList.contains("page-group-collapsed") || !pages.length) {
             // Over a folder's name, a closed folder or an empty one: add the page at the end of that folder
             if (group === item.closest(".page-group")) return; // already in this folder
             drag.target = group;
-            const rect = group.getBoundingClientRect();
-            dropBox.style.top = rect.top - 4 + "px";
-            dropBox.style.left = rect.left - 4 + "px";
-            dropBox.style.width = rect.width + 8 + "px";
-            dropBox.style.height = rect.height + 8 + "px";
-            dropBox.hidden = false;
+            showDropBox(ownArea(group));
         } else {
             // Between pages: above the middle of a page = drop before it, otherwise after the last one
-            drag.list = group.querySelector(".page-list");
+            drag.list = ownPageList(group);
             drag.before = pages.find((page) => {
                 const rect = page.getBoundingClientRect();
                 return y < rect.top + rect.height / 2;
@@ -1177,10 +1400,7 @@ function moveDrag(x, y) {
             const lineY = drag.before
                 ? drag.before.getBoundingClientRect().top
                 : pages.at(-1).getBoundingClientRect().bottom;
-            dropLine.style.top = lineY - 1 + "px";
-            dropLine.style.left = list.left + "px";
-            dropLine.style.width = list.width + "px";
-            dropLine.hidden = false;
+            showDropLine(lineY, list.left, list.width);
         }
     }
 }
@@ -1192,15 +1412,26 @@ function endDrag(drop) {
     }
     if (!drag) return;
  
-    const { item, kind, ghost, before, target, list } = drag;
-    if (drop && kind === "group") {
+    const { item, kind, ghost, before, target, list, place } = drag;
+    if (drop && kind === "group" && place === "inside") {
+        expandGroup(target); // open it, so the new subfolder is visible
+        target.querySelector(":scope > .subfolder-list").append(item);
+        item.classList.add("subfolder");
+    }
+    if (drop && kind === "group" && place === "subfolder") {
+        if (before) before.before(item);
+        else subfoldersOf(target).filter((group) => group !== item).at(-1).after(item);
+        item.classList.add("subfolder");
+    }
+    if (drop && kind === "group" && place === "folder") {
         if (before) before.before(item);
         else otherGroups(item).at(-1).after(item);
+        item.classList.remove("subfolder");
     }
     if (drop && kind === "page" && target) {
-        // Open a collapsed group so the moved page is visible
-        if (target.classList.contains("page-group-collapsed")) target.querySelector(".page-group-toggle").click();
-        target.querySelector(".page-list").append(item);
+        // Open a collapsed folder so the moved page is visible
+        expandGroup(target);
+        ownPageList(target).append(item);
     }
     if (drop && kind === "page" && list) {
         // Hidden pages (filtered out by search) are skipped, so drop right after the last shown page
