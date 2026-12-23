@@ -63,14 +63,12 @@
                 </div>
             </div>
             <ul class="page-list"></ul>
+            <div class="subfolder-list"></div>
         </section>
     </template>
 
     <template id="move-item-template">
-        <button class="menu-item" role="menuitem">
-            <span class="menu-item-icon">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>
-            </span>
+        <button class="menu-item move-item" role="menuitem">
             <span class="menu-item-label"></span>
         </button>
     </template>
@@ -104,10 +102,13 @@
             <div class="sidebar-pages">
                 <div class="pinned-section">
                 <div class="pinned-header">
+                    <button class="page-group-toggle pinned-toggle" aria-expanded="true" aria-label="Collapse pinned pages">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-up preview-icon"><path d="m18 15-6-6-6 6"/></svg>
+                    </button>
                     <span class="page-group-icon" aria-hidden="true">
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
                     </span>
-                    <span>Pinned pages</span>
+                    <span class="pinned-title">Pinned</span>
                 </div>
                     <ul class="page-list pinned-list"></ul>
                 </div>
@@ -281,9 +282,15 @@
             <span class="menu-item-label">New folder</span>
             <kbd class="menu-item-shortcut">Ctrl + Shift + N</kbd>
         </button>
+        <button class="menu-item" role="menuitem" data-action="add-subfolder">
+            <span class="menu-item-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            </span>
+            <span class="menu-item-label">New subfolder</span>
+        </button>
         <button class="menu-item" role="menuitem" data-action="export-group">
             <span class="menu-item-icon"><span class="icon-jot"></span></span>
-            <span class="menu-item-label">Export as .jot</span>
+            <span class="menu-item-label">Export as .jot file</span>
         </button>
         <button class="menu-item menu-item-danger" role="menuitem" data-action="delete-group">
             <span class="menu-item-icon">
@@ -395,7 +402,7 @@
     </div>
 
     <!-- Move menu (filled by JavaScript) -->
-    <div class="dropdown-menu" id="move-menu" popover role="menu"></div>
+    <div class="dropdown-menu move-menu" id="move-menu" popover role="menu"></div>
 
     <!-- Text style menu -->
     <div class="dropdown-menu toolbar-menu" id="text-style-menu" popover role="menu">
